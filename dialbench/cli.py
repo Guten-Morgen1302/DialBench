@@ -73,6 +73,21 @@ def verify(out: Path = OUT) -> None:
         raise typer.Exit(1)
 
 
+def _knob_table(res: dict, out: Path) -> None:
+    meta = {t["task_id"]: t["knob"] for t in pipeline._read_jsonl(out / "tasks.jsonl") if t.get("knob")}
+    agg: dict = {}
+    for r in res["results"]:
+        k = meta.get(r["task_id"])
+        if k and r["verdict"] in ("correct", "wrong"):
+            c = agg.setdefault((k["name"], k["level"]), [0, 0])
+            c[0] += r["verdict"] == "correct"
+            c[1] += 1
+    if agg:
+        typer.echo("accuracy by knob level (level 0 = easiest; unparseable/truncated/failed excluded, see verdicts):")
+        for (name, lvl), (c, n) in sorted(agg.items()):
+            typer.echo(f"  {name:<17} L{lvl}  {c:>3}/{n:<3} {c / n:.1%}")
+
+
 def _table(res: dict) -> None:
     typer.echo("accuracy by question type:")
     for k, (c, n) in res["by_question_type"].items():
@@ -82,7 +97,8 @@ def _table(res: dict) -> None:
         typer.echo(f"  {k:<12} {c:>4}/{n:<4} {c / n:.1%}")
 
 
-def _run_real(model: str, out: Path, limit: int | None, budget: float, repeat: int, yes: bool, max_tokens: int) -> None:
+def _run_real(model: str, out: Path, limit: int | None, budget: float, repeat: int, yes: bool, max_tokens: int,
+              workers: int = 1) -> None:
     from dialbench import env, providers, runner
     env.load_dotenv()
     provider, _, model_id = model.partition(":")
@@ -104,12 +120,13 @@ def _run_real(model: str, out: Path, limit: int | None, budget: float, repeat: i
             _fail("DB-E005", "refusing to spend without confirmation in a non-interactive run", "pass --yes")
         if not typer.confirm("continue?"):
             raise typer.Exit(2)
-    res = runner.run_real(out, adapter, limit, budget, repeat, max_tokens=max_tokens, on_progress=lambda i, n: typer.echo(f"  {i}/{n}") if i % 25 == 0 else None)
+    res = runner.run_real(out, adapter, limit, budget, repeat, max_tokens=max_tokens, workers=workers, on_progress=lambda i, n: typer.echo(f"  {i}/{n}") if i % 25 == 0 else None)
     typer.echo(f"model {model_id}: evaluated {res['evaluated']}/{res['tasks']}  new calls {res['new_calls']}  cache hits {res['cache_hits']}  "
                f"failed calls {res['failed_calls']}  verdicts {res['verdicts']}")
     typer.echo(f"tokens per call (avg): input {res['avg_input_tokens']:.0f}, output {res['avg_output_tokens']:.0f}; "
                f"new spend ${res['spend_new']:.4f} (assumed prices); cache total ${res['spend_total_in_cache']:.4f}")
     _table(res)
+    _knob_table(res, out)
     if res["abort"]:
         typer.echo(f"{res['abort']}\n  fix: check GEMINI_API_KEY and GEMINI_MODEL; rerun the same command (cached calls are not charged again)", err=True)
         raise typer.Exit(4)
@@ -124,11 +141,12 @@ def run(model: str = typer.Option("mock", help="`mock` or `gemini[:model-id]` (k
         budget: float = typer.Option(50.0, help="Hard spend cap in USD."),
         repeat: int = typer.Option(0, help="Repeat index (part of the cache key)."),
         max_tokens: int = typer.Option(4096, help="Output token limit (thinking tokens count)."),
+        workers: int = typer.Option(1, help="Concurrent real-model calls (spend cap still enforced)."),
         yes: bool = typer.Option(False, "--yes", help="Skip the spend confirmation."), out: Path = OUT) -> None:
     """Ask a model the questions and print an accuracy table."""
     _need(out, "verification.jsonl", "run `python -m dialbench verify` first")
     if model != "mock":
-        _run_real(model, out, limit, budget, repeat, yes, max_tokens)
+        _run_real(model, out, limit, budget, repeat, yes, max_tokens, workers)
         return
     try:
         res = pipeline.run_model(out, model)

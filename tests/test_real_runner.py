@@ -217,3 +217,34 @@ def test_old_cache_files_are_migrated_in_place(tmp_path):
     conn.commit(); conn.close()
     c = Cache(path)
     assert c.get("k")["finish_reason"] is None and c.count() == 1
+
+
+def test_concurrent_run_matches_sequential_and_never_overshoots_the_cap(sliced, tmp_path):
+    import threading
+    import time
+
+    class SlowAdapter(FakeAdapter):
+        def __init__(self, **kw):
+            super().__init__(**kw)
+            self.lock, self.live, self.peak = threading.Lock(), 0, 0
+
+        def call(self, prompt, image, temperature=0.0, max_tokens=2048):
+            with self.lock:
+                self.live += 1
+                self.peak = max(self.peak, self.live)
+            time.sleep(0.05)
+            try:
+                return super().call(prompt, image, temperature, max_tokens)
+            finally:
+                with self.lock:
+                    self.live -= 1
+
+    seq = run_real(_fresh(sliced, tmp_path / "a"), FakeAdapter(), limit=12, budget=10.0)
+    a = SlowAdapter()
+    par = run_real(_fresh(sliced, tmp_path / "b"), a, limit=12, budget=10.0, workers=4)
+    assert 1 < a.peak <= 4
+    assert par["verdicts"] == seq["verdicts"] and par["new_calls"] == 12
+    assert [r["task_id"] for r in par["results"]] == [r["task_id"] for r in seq["results"]]  # order preserved
+    # a tight cap with 4 in flight: reservations stop dispatch early, spend stays near the cap
+    capped = run_real(_fresh(sliced, tmp_path / "c"), SlowAdapter(cost_tokens=(500_000, 100_000)), limit=None, budget=2.0, workers=4)
+    assert capped["partial"] is True and capped["spend_total_in_cache"] <= 2.0 + 1.5
