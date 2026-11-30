@@ -14,17 +14,22 @@ import random
 
 from dialbench.color import adjacent_delta_es, similar_palette
 from dialbench.questions import build_question
+from dialbench.render import y_scale
 from dialbench.spec import V_MIN, WORDS, SceneSpec, derive_seed, make_style
 
 ORDERED = ("category_count", "value_gap", "color_similarity", "clutter")
 KNOBS = ORDERED + ("axis_mode",)
+DECEPTIVE = ("deception",)  # the deceptive-bar family: its own suite so the knob-suite manifest stays unchanged
+SEED_INDEX = {**{k: i for i, k in enumerate(KNOBS)}, "deception": 5}
 LEVELS = {
     "category_count": [3, 5, 8, 11, 15],
     "value_gap": [0.40, 0.25, 0.15, 0.08, 0.04],  # share of the max value
     "color_similarity": [40, 25, 15, 8, 5],  # CIEDE2000 between adjacent bars
     "clutter": [0, 1, 2, 4, 6],  # distractor series; gridlines on from level 2
     "axis_mode": ["zero", "truncated"],
+    "deception": ["honest", "truncated", "strongly_truncated"],  # axis starts at 0, then near 0.75x and 0.92x the smaller asked bar (rounded down to a tick)
 }
+DECEPTION_FRAC = {1: 0.75, 2: 0.92}
 APPEARANCE_ONLY = {"color_similarity", "clutter"}  # verified on a clean twin, degraded render checked separately
 FIXED_N = 6
 BASE_N = 3
@@ -65,6 +70,25 @@ def gap_values(seed: int, gap: float, n: int = FIXED_N) -> list[float]:
     return [vals[i] for i in order]
 
 
+def deception_values(seed: int, n: int = FIXED_N) -> tuple[list[float], int, int]:
+    """Values where one asked pair (big, small) has an honest ratio of 1.2 to 1.6 and every other bar sits between
+    them, so the smallest bar is always one of the asked pair. Deterministic retries guarantee the two truncated
+    levels start at different ticks and the mild level already overstates the ratio by at least 20%.
+    Returns (values, index_of_big, index_of_small)."""
+    for attempt in range(50):
+        rng = random.Random(derive_seed(seed, f"deception_values{attempt}"))
+        big = round(rng.uniform(70, 100), 1)
+        small = round(big / rng.uniform(1.2, 1.6), 1)
+        vals = [big, small] + [round(random.Random(derive_seed(seed, f"dec{attempt}_{j}")).uniform(small + 1, big - 1), 1)
+                               for j in range(n - 2)]
+        los = [y_scale(big, small, True, DECEPTION_FRAC[lvl])[0] for lvl in (1, 2)]
+        mild = (big - los[0]) / (small - los[0])
+        if los[0] < los[1] and mild >= 1.2 * big / small:
+            order = _perm(seed, n)
+            return [vals[i] for i in order], order.index(0), order.index(1)
+    raise RuntimeError(f"no usable deception values for seed {seed}")
+
+
 def _question(seed: int, labels: list[str], values: list[float], base_n: int, gap_knob: bool = False) -> dict:
     qt = ("argmax", "read_value", "compare_two")[derive_seed(seed, "qtype") % 3]
     if gap_knob:
@@ -99,6 +123,18 @@ def make_task(knob: str, level: int, base_seed: int) -> dict:
         ref = gap_values(base_seed, LEVELS["value_gap"][0], n)
         q = _question(base_seed, labels, ref, n, gap_knob=True)
         q = build_question(q["qtype"], labels, values, label=q.get("label"), a=q.get("a"), b=q.get("b"))
+    elif knob == "deception":
+        n = FIXED_N
+        labels = _labels(base_seed, n)
+        values, i_big, i_small = deception_values(base_seed, n)
+        q = build_question("ratio", labels, values, a=labels[i_big], b=labels[i_small])
+        if level == 0:
+            style = make_style(axis_mode="zero")
+            lo = 0.0
+        else:
+            style = make_style(axis_mode="truncated", trunc_frac=DECEPTION_FRAC[level])
+            lo = y_scale(max(values), min(values), True, DECEPTION_FRAC[level])[0]
+        meta["visual_ratio"] = round((values[i_big] - lo) / (values[i_small] - lo), 4)  # what the bar heights suggest
     else:
         n = FIXED_N
         labels = _labels(base_seed, n)
@@ -115,5 +151,5 @@ def make_task(knob: str, level: int, base_seed: int) -> dict:
             else:
                 style = make_style(clutter=value, gridlines=level >= 1)
         q = _question(base_seed, labels, values, n)
-    spec = SceneSpec("bar", tuple(labels), tuple(values), base_seed, style)
+    spec = SceneSpec("deceptive_bar" if knob == "deception" else "bar", tuple(labels), tuple(values), base_seed, style)
     return {"spec": spec, "question": q, "knob": meta}

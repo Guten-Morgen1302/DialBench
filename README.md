@@ -46,7 +46,7 @@ model actually sees (under 95% agreement) or the top-two pixel margin falls unde
 - The verifier uses position hints from the chart drawer (bar boxes, axis tick positions), so it
   is not fully independent of the renderer. A pixel-only axis and baseline cross-check guards
   against a shared bug.
-- Bar charts only. Deceptive charts, line and pie charts, log axes and the resolution knob are not built yet.
+- Bar charts only. Line and pie charts, log axes and the resolution knob are not built yet.
 - The color-similarity level 40 realizes 28.7 to 40 CIEDE2000 between neighbors (sRGB gamut clipping); other
   levels are within 5% of target.
 - The degraded-image check can return a slightly wrong value under extreme clutter (25+ lines, far above the

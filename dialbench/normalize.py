@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from dialbench.verify import numeric_tolerance
+from dialbench.verify import numeric_tolerance, ratio_tolerance
 
 _PLACEHOLDER = re.compile(r"<[^>]*>")
 _RANGE = re.compile(r"\d\s*[-–]\s*\d")
@@ -47,6 +47,11 @@ def score(question: dict, truth, reply: str, labels: list[str], span: float) -> 
         if num is None:
             return "unparseable"
         return "correct" if abs(num - float(truth)) <= numeric_tolerance(float(truth), span) else "wrong"
+    if question["qtype"] == "ratio":
+        num = parse_number(ans)
+        if num is None:
+            return "unparseable"
+        return "correct" if abs(num - float(truth)) <= ratio_tolerance(float(truth)) else "wrong"
     lab = match_label(ans, labels)
     if lab is None:
         return "unparseable"

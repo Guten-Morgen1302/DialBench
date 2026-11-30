@@ -50,6 +50,10 @@ def build_question(qtype: str, labels: list, values: list, label: str | None = N
         q["label"] = label
         q["text"] = f"What is the value of {label}? Give a number." + SUFFIX
         q["answer"] = vals[label]
+    elif qtype == "ratio":
+        q["a"], q["b"] = a, b
+        q["text"] = f"How many times larger is the value of {a} than the value of {b}? Give a number such as 1.5." + SUFFIX
+        q["answer"] = round(vals[a] / vals[b], 4)
     else:
         q["a"], q["b"] = a, b
         q["text"] = f"Which is larger: {a} or {b}?" + SUFFIX

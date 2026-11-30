@@ -114,6 +114,8 @@ def verify_task(arr: np.ndarray, sidecar: dict, question: dict, tolerant: bool =
     if qt == "read_value":
         return VerifyResult("ok", answer=round(recovered[question["label"]], 2), recovered=rec_list)
     a, b = question["a"], question["b"]
+    if qt == "ratio":  # from recovered DATA values (axis calibration), never from pixel-height ratios
+        return VerifyResult("ok", answer=round(recovered[a] / recovered[b], 4), recovered=rec_list)
     gap = abs(heights[a] - heights[b])
     if gap < margin:
         return VerifyResult("dropped", "ambiguity", recovered=rec_list, margin_px=gap)
@@ -129,7 +131,13 @@ def numeric_tolerance(truth: float, span: float) -> float:
     return max(0.02 * abs(truth), 0.005 * span)
 
 
+def ratio_tolerance(truth: float) -> float:
+    return max(0.05 * abs(truth), 0.05)
+
+
 def agrees(question: dict, verifier_answer, truth, span: float) -> bool:
+    if question["qtype"] == "ratio":
+        return abs(float(verifier_answer) - float(truth)) <= ratio_tolerance(float(truth))
     if question["qtype"] == "read_value":
         return abs(float(verifier_answer) - float(truth)) <= numeric_tolerance(float(truth), span)
     return verifier_answer == truth

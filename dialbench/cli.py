@@ -31,12 +31,12 @@ def generate(scale: str = typer.Option("smoke", help="smoke (50), slice (200) or
              bases: int = typer.Option(pipeline.KNOB_BASES, help="Paired bases per knob; knobs suite only."),
              seed: int = typer.Option(0, help="Base seed."), out: Path = OUT) -> None:
     """Build the task set from seeds."""
-    if suite == "knobs":
-        rows = pipeline.generate_knobs(out, bases, seed)
-        typer.echo(f"generated {len(rows)} knob tasks ({bases} paired bases per knob) in {out}")
+    if suite in ("knobs", "deceptive"):
+        rows = pipeline.generate_knobs(out, bases, seed, suite=suite)
+        typer.echo(f"generated {len(rows)} {suite} tasks ({bases} paired bases per knob) in {out}")
         return
     if suite != "slice":
-        _fail("DB-E001", f"unknown suite '{suite}'", "use `slice` or `knobs`")
+        _fail("DB-E001", f"unknown suite '{suite}'", "use `slice`, `knobs` or `deceptive`")
     if scale not in pipeline.SCALES:
         _fail("DB-E001", f"unknown scale '{scale}'", f"use one of {', '.join(pipeline.SCALES)}")
     count = pipeline.SCALES[scale]
@@ -79,13 +79,15 @@ def _knob_table(res: dict, out: Path) -> None:
     for r in res["results"]:
         k = meta.get(r["task_id"])
         if k and r["verdict"] in ("correct", "wrong"):
-            c = agg.setdefault((k["name"], k["level"]), [0, 0])
+            c = agg.setdefault((k["name"], k["level"]), [0, 0, 0])
             c[0] += r["verdict"] == "correct"
             c[1] += 1
+            c[2] += bool(r.get("fooled"))
     if agg:
         typer.echo("accuracy by knob level (level 0 = easiest; unparseable/truncated/failed excluded, see verdicts):")
-        for (name, lvl), (c, n) in sorted(agg.items()):
-            typer.echo(f"  {name:<17} L{lvl}  {c:>3}/{n:<3} {c / n:.1%}")
+        for (name, lvl), (c, n, fooled) in sorted(agg.items()):
+            extra = f"  (wrong answers that match the misleading picture: {fooled})" if name == "deception" else ""
+            typer.echo(f"  {name:<17} L{lvl}  {c:>3}/{n:<3} {c / n:.1%}{extra}")
 
 
 def _table(res: dict) -> None:

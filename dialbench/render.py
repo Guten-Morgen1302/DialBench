@@ -41,13 +41,13 @@ def nice_step(x: float) -> float:
     return nf * 10**exp
 
 
-def y_scale(vmax: float, vmin: float = 0.0, truncated: bool = False) -> tuple[float, float, float]:
-    """Return (ymin, ymax, step). Truncated axes start at a nice value below 0.8 * the smallest bar."""
+def y_scale(vmax: float, vmin: float = 0.0, truncated: bool = False, frac: float = 0.8) -> tuple[float, float, float]:
+    """Return (ymin, ymax, step). Truncated axes start at a nice value below `frac` * the smallest bar."""
     top = vmax * 1.12
     if not truncated:
         step = nice_step(top / 5)
         return 0.0, math.ceil(top / step) * step, step
-    lo = 0.8 * vmin
+    lo = frac * vmin
     step = nice_step((top - lo) / 5)
     return math.floor(lo / step) * step, math.ceil(top / step) * step, step
 
@@ -61,7 +61,7 @@ def render(spec: SceneSpec, clean: bool = False, fault_tick_shift_px: float = 0.
     colors = list(PALETTE[:n]) if clean or "colors" not in style else [tuple(c) for c in style["colors"]]
     clutter = 0 if clean else int(style.get("clutter", 0))
     gridlines = False if clean else bool(style.get("gridlines", False))
-    ymin, ymax, step = y_scale(max(spec.values), min(spec.values), truncated)
+    ymin, ymax, step = y_scale(max(spec.values), min(spec.values), truncated, float(style.get("trunc_frac", 0.8)))
 
     fig = Figure(figsize=(W / 100, H / 100), dpi=100, facecolor="white")
     canvas = FigureCanvasAgg(fig)

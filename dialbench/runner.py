@@ -8,10 +8,10 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 from dialbench.cache import Cache, cache_key, request_hash
-from dialbench.normalize import score
+from dialbench.normalize import parse_answer, parse_number, score
 from dialbench.pipeline import _read_jsonl, _write_jsonl
 from dialbench.providers import ADAPTER_VERSION, DEFAULT_PRICES, AuthConfigError, ProviderError, TransientError, call_cost
-from dialbench.verify import axis_span
+from dialbench.verify import axis_span, ratio_tolerance
 
 
 def run_real(out: Path, adapter, limit: int | None, budget: float, repeat_index: int = 0,
@@ -47,6 +47,10 @@ def run_real(out: Path, adapter, limit: int | None, budget: float, repeat_index:
         slots[idx] = {"task_id": t["task_id"], "qtype": q["qtype"], "n": len(t["spec"]["labels"]),
                       "verdict": verdict, "cached": cached, "input_tokens": i_t, "output_tokens": o_t,
                       "reply": text[:300]}
+        visual = (t.get("knob") or {}).get("visual_ratio")
+        if verdict == "wrong" and visual is not None and q["qtype"] == "ratio":
+            num = parse_number(parse_answer(text) or "")
+            slots[idx]["fooled"] = bool(num is not None and abs(num - visual) <= ratio_tolerance(visual))
         done_count += 1
         if on_progress:
             on_progress(done_count, len(verified))

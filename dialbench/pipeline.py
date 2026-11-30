@@ -16,7 +16,7 @@ from PIL import Image
 
 import statistics
 
-from dialbench.knobs import APPEARANCE_ONLY, KNOBS, LEVELS, make_task
+from dialbench.knobs import APPEARANCE_ONLY, DECEPTIVE, KNOBS, LEVELS, SEED_INDEX, make_task
 from dialbench.mock import mock_reply
 from dialbench.normalize import score
 from dialbench.questions import make_question, question_for_verifier
@@ -82,11 +82,13 @@ def _knob_rows(args: tuple) -> list[dict]:
     return rows
 
 
-def generate_knobs(out: Path, bases: int = KNOB_BASES, seed0: int = 0, workers: int | None = None) -> list[dict]:
+def generate_knobs(out: Path, bases: int = KNOB_BASES, seed0: int = 0, workers: int | None = None,
+                   suite: str = "knobs") -> list[dict]:
     """Every knob, every level, `bases` paired bases per knob. Appearance-only knobs also get a clean twin."""
     (out / "images").mkdir(parents=True, exist_ok=True)
     (out / "twins").mkdir(parents=True, exist_ok=True)
-    jobs = [(out, knob, seed0 + 1000 * (ki + 1) + b) for ki, knob in enumerate(KNOBS) for b in range(bases)]
+    knobs = DECEPTIVE if suite == "deceptive" else KNOBS
+    jobs = [(out, knob, seed0 + 1000 * (SEED_INDEX[knob] + 1) + b) for knob in knobs for b in range(bases)]
     workers = workers if workers is not None else min(8, os.cpu_count() or 1)
     if workers > 1 and len(jobs) > 4:
         with ProcessPoolExecutor(max_workers=workers) as ex:
@@ -95,7 +97,7 @@ def generate_knobs(out: Path, bases: int = KNOB_BASES, seed0: int = 0, workers: 
         rows = [r for j in jobs for r in _knob_rows(j)]
     _write_jsonl(out / "tasks.jsonl", rows)
     with open(out / "config.json", "w", encoding="utf-8", newline="\n") as f:
-        json.dump({"suite": "knobs", "seed0": seed0, "bases": bases}, f)
+        json.dump({"suite": suite, "seed0": seed0, "bases": bases}, f)
     return rows
 
 
@@ -277,8 +279,8 @@ def repro(out: Path) -> tuple[bool, str, str]:
     recorded = json.loads((out / "manifest.json").read_text(encoding="utf-8"))["tasks_sha256"]
     with tempfile.TemporaryDirectory() as tmp:
         tmp_out = Path(tmp)
-        if cfg.get("suite") == "knobs":
-            generate_knobs(tmp_out, cfg["bases"], cfg["seed0"])
+        if cfg.get("suite") in ("knobs", "deceptive"):
+            generate_knobs(tmp_out, cfg["bases"], cfg["seed0"], suite=cfg["suite"])
         else:
             generate(tmp_out, cfg["count"], cfg["seed0"])
         fresh = verify_all(tmp_out)["tasks_sha256"]
