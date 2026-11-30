@@ -15,7 +15,6 @@ Record one terminal window with a large font. Everything below runs offline. Run
 | 2:40 | "The real gemini-3.8-flash sweep is committed in examples/. Judges can rerun everything in Docker with no network." | `docker build -t dialbench .` then `docker run --rm dialbench` |
 
 Notes for the recording:
-- With 5 bases per knob most cells read "not testable at this n". That is the intended honest behaviour; say so.
-- Open `examples/report.html` for the real 30-base results.
+- The offline demo report only has the synthetic mock curve (no paired tests, because the mock is not a real model). Open `examples/report.html` to show the real 30-base results, where most cells read "not testable at this n"; that is the intended honest behaviour, say so.
 - The Docker run takes several minutes; show the start, cut to the final "done" line.
 - Clean up afterwards: delete the `demo_*` folders and `demo_report.html`.
