@@ -1,0 +1,22 @@
+{
+  "agree": true,
+  "answer": "Lime",
+  "base": 2000,
+  "degraded_agree": true,
+  "knob": "value_gap",
+  "level": 4,
+  "margin_px": 12,
+  "n": 6,
+  "qtype": "argmax",
+  "reason": null,
+  "recovered": [
+    91.77,
+    8.23,
+    88.11,
+    43.6,
+    35.98,
+    37.2
+  ],
+  "status": "ok",
+  "task_id": "d6f2a5ec0e5dbc3f"
+}

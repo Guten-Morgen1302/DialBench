@@ -1,0 +1,22 @@
+{
+  "agree": true,
+  "answer": 1.5358,
+  "base": 6000,
+  "degraded_agree": true,
+  "knob": "deception",
+  "level": 2,
+  "margin_px": null,
+  "n": 6,
+  "qtype": "ratio",
+  "reason": null,
+  "recovered": [
+    69.88,
+    59.72,
+    67.74,
+    47.42,
+    72.83,
+    55.96
+  ],
+  "status": "ok",
+  "task_id": "02b0c02264f75e2c"
+}

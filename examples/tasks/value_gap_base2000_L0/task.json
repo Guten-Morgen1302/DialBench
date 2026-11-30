@@ -1,0 +1,129 @@
+{
+  "knob": {
+    "base": 2000,
+    "level": 0,
+    "name": "value_gap",
+    "value": 0.4
+  },
+  "question": {
+    "answer": "Lime",
+    "qtype": "argmax",
+    "text": "Which category has the highest value? End your reply with a final line `ANSWER: <label or number>`."
+  },
+  "seed": 2000,
+  "sidecar": {
+    "axis": {
+      "scale": "linear",
+      "ticks": [
+        {
+          "value": 0.0,
+          "y_px": 528.0
+        },
+        {
+          "value": 50.0,
+          "y_px": 364.0
+        },
+        {
+          "value": 100.0,
+          "y_px": 200.0
+        },
+        {
+          "value": 150.0,
+          "y_px": 36.0
+        }
+      ],
+      "truncated": false
+    },
+    "bars": [
+      {
+        "color": [
+          31,
+          119,
+          180
+        ],
+        "index": 0,
+        "label": "Lime",
+        "x0": 108.065,
+        "x1": 186.645
+      },
+      {
+        "color": [
+          255,
+          127,
+          14
+        ],
+        "index": 1,
+        "label": "Plum",
+        "x0": 220.323,
+        "x1": 298.903
+      },
+      {
+        "color": [
+          44,
+          160,
+          44
+        ],
+        "index": 2,
+        "label": "Peach",
+        "x0": 332.581,
+        "x1": 411.161
+      },
+      {
+        "color": [
+          214,
+          39,
+          40
+        ],
+        "index": 3,
+        "label": "Pear",
+        "x0": 444.839,
+        "x1": 523.419
+      },
+      {
+        "color": [
+          148,
+          103,
+          189
+        ],
+        "index": 4,
+        "label": "Berry",
+        "x0": 557.097,
+        "x1": 635.677
+      },
+      {
+        "color": [
+          140,
+          86,
+          75
+        ],
+        "index": 5,
+        "label": "Fig",
+        "x0": 669.355,
+        "x1": 747.935
+      }
+    ],
+    "height": 600,
+    "width": 800
+  },
+  "spec": {
+    "family": "bar",
+    "labels": [
+      "Lime",
+      "Plum",
+      "Peach",
+      "Pear",
+      "Berry",
+      "Fig"
+    ],
+    "seed": 2000,
+    "values": [
+      91.9,
+      8.2,
+      55.1,
+      43.7,
+      36.1,
+      37.3
+    ]
+  },
+  "task_id": "0fb5ec6a479b825a"
+}

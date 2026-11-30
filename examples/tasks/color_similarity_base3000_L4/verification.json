@@ -1,0 +1,22 @@
+{
+  "agree": true,
+  "answer": "Nectar",
+  "base": 3000,
+  "degraded_agree": true,
+  "knob": "color_similarity",
+  "level": 4,
+  "margin_px": 102,
+  "n": 6,
+  "qtype": "argmax",
+  "reason": null,
+  "recovered": [
+    28.96,
+    59.76,
+    90.85,
+    15.55,
+    56.4,
+    37.8
+  ],
+  "status": "ok",
+  "task_id": "be2555215234c242"
+}

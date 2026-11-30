@@ -1,0 +1,20 @@
+{
+  "gemini": {
+    "cached": false,
+    "input_tokens": 1088,
+    "n": 6,
+    "output_tokens": 114,
+    "qtype": "argmax",
+    "reply": "Based on the chart, the category with the highest value is Lime.\n\nANSWER: Lime",
+    "task_id": "0fb5ec6a479b825a",
+    "verdict": "correct"
+  },
+  "mock": {
+    "knob_level": "value_gap:0",
+    "model": "mock",
+    "n": 6,
+    "qtype": "argmax",
+    "task_id": "0fb5ec6a479b825a",
+    "verdict": "correct"
+  }
+}

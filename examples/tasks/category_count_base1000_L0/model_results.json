@@ -1,0 +1,20 @@
+{
+  "gemini": {
+    "cached": false,
+    "input_tokens": 1092,
+    "n": 3,
+    "output_tokens": 1731,
+    "qtype": "read_value",
+    "reply": "To find the value of Pear, we can look at the y-axis:\n\n- The 100 line is just above the top of the Pear bar.\n- The height of the Pear bar corresponds to approximately **94** (or 95).\n\nANSWER: 94",
+    "task_id": "cce7d8117addf5dd",
+    "verdict": "correct"
+  },
+  "mock": {
+    "knob_level": "category_count:0",
+    "model": "mock",
+    "n": 3,
+    "qtype": "read_value",
+    "task_id": "cce7d8117addf5dd",
+    "verdict": "correct"
+  }
+}

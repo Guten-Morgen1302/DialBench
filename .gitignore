@@ -12,3 +12,5 @@ dist/
 !.env.example
 out_knobs/
 out_*/
+
+*.log

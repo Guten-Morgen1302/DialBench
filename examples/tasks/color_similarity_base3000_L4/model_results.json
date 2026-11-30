@@ -1,0 +1,20 @@
+{
+  "gemini": {
+    "cached": false,
+    "input_tokens": 1088,
+    "n": 6,
+    "output_tokens": 185,
+    "qtype": "argmax",
+    "reply": "Based on the chart, the category with the highest value is **Nectar** (around 91).\n\nANSWER: Nectar",
+    "task_id": "be2555215234c242",
+    "verdict": "correct"
+  },
+  "mock": {
+    "knob_level": "color_similarity:4",
+    "model": "mock",
+    "n": 6,
+    "qtype": "argmax",
+    "task_id": "be2555215234c242",
+    "verdict": "wrong"
+  }
+}

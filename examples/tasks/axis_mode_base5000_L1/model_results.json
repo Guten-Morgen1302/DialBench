@@ -1,0 +1,20 @@
+{
+  "gemini": {
+    "cached": false,
+    "input_tokens": 1092,
+    "n": 6,
+    "output_tokens": 1217,
+    "qtype": "read_value",
+    "reply": "To determine the value of Peach, we can read the height of its corresponding bar against the y-axis:\n\n- The 40 line is at a height of 40 units.\n- The 60 line is at a height of 60 units.\n- The top of the Peach bar reaches just below the halfway point (50) between 40 and 60, at 49.\n\nANSWER: 49",
+    "task_id": "a632e27c8c392db3",
+    "verdict": "correct"
+  },
+  "mock": {
+    "knob_level": "axis_mode:1",
+    "model": "mock",
+    "n": 6,
+    "qtype": "read_value",
+    "task_id": "a632e27c8c392db3",
+    "verdict": "correct"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "gemini": {
+    "cached": false,
+    "input_tokens": 1092,
+    "n": 15,
+    "output_tokens": 1027,
+    "qtype": "read_value",
+    "reply": "ANSWER: 95",
+    "task_id": "b2265ee5bc9b7d56",
+    "verdict": "correct"
+  },
+  "mock": {
+    "knob_level": "category_count:4",
+    "model": "mock",
+    "n": 15,
+    "qtype": "read_value",
+    "task_id": "b2265ee5bc9b7d56",
+    "verdict": "correct"
+  }
+}

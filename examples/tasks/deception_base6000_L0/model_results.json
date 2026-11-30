@@ -1,0 +1,20 @@
+{
+  "gemini": {
+    "cached": false,
+    "input_tokens": 1106,
+    "n": 6,
+    "output_tokens": 4301,
+    "qtype": "ratio",
+    "reply": "To find how many times larger the value of Banana is than the value of Grape, we can read their values from the chart:\n\n- **Banana:** ~73\n- **Grape:** ~47\n\n$$\\frac{73}{47} \\approx 1.55$$\n\nANSWER: 1.55",
+    "task_id": "c5325d2748ab405a",
+    "verdict": "correct"
+  },
+  "mock": {
+    "knob_level": "deception:0",
+    "model": "mock",
+    "n": 6,
+    "qtype": "ratio",
+    "task_id": "c5325d2748ab405a",
+    "verdict": "correct"
+  }
+}

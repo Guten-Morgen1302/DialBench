@@ -1,0 +1,137 @@
+{
+  "knob": {
+    "base": 5000,
+    "level": 1,
+    "name": "axis_mode",
+    "value": "truncated"
+  },
+  "question": {
+    "answer": 49.2,
+    "label": "Peach",
+    "qtype": "read_value",
+    "text": "What is the value of Peach? Give a number. End your reply with a final line `ANSWER: <label or number>`."
+  },
+  "seed": 5000,
+  "sidecar": {
+    "axis": {
+      "scale": "linear",
+      "ticks": [
+        {
+          "value": 20,
+          "y_px": 528.0
+        },
+        {
+          "value": 40,
+          "y_px": 405.0
+        },
+        {
+          "value": 60,
+          "y_px": 282.0
+        },
+        {
+          "value": 80,
+          "y_px": 159.0
+        },
+        {
+          "value": 100,
+          "y_px": 36.0
+        }
+      ],
+      "truncated": true
+    },
+    "bars": [
+      {
+        "color": [
+          31,
+          119,
+          180
+        ],
+        "index": 0,
+        "label": "Melon",
+        "x0": 108.065,
+        "x1": 186.645
+      },
+      {
+        "color": [
+          255,
+          127,
+          14
+        ],
+        "index": 1,
+        "label": "Coconut",
+        "x0": 220.323,
+        "x1": 298.903
+      },
+      {
+        "color": [
+          44,
+          160,
+          44
+        ],
+        "index": 2,
+        "label": "Potato",
+        "x0": 332.581,
+        "x1": 411.161
+      },
+      {
+        "color": [
+          214,
+          39,
+          40
+        ],
+        "index": 3,
+        "label": "Lychee",
+        "x0": 444.839,
+        "x1": 523.419
+      },
+      {
+        "color": [
+          148,
+          103,
+          189
+        ],
+        "index": 4,
+        "label": "Plum",
+        "x0": 557.097,
+        "x1": 635.677
+      },
+      {
+        "color": [
+          140,
+          86,
+          75
+        ],
+        "index": 5,
+        "label": "Peach",
+        "x0": 669.355,
+        "x1": 747.935
+      }
+    ],
+    "height": 600,
+    "width": 800
+  },
+  "spec": {
+    "family": "bar",
+    "labels": [
+      "Melon",
+      "Coconut",
+      "Potato",
+      "Lychee",
+      "Plum",
+      "Peach"
+    ],
+    "seed": 5000,
+    "style": {
+      "axis_mode": "truncated"
+    },
+    "values": [
+      57.5,
+      67.6,
+      88.1,
+      44.1,
+      38.9,
+      49.2
+    ]
+  },
+  "task_id": "a632e27c8c392db3"
+}

@@ -1,0 +1,148 @@
+{
+  "knob": {
+    "base": 6000,
+    "level": 1,
+    "name": "deception",
+    "value": "truncated",
+    "visual_ratio": 2.4598
+  },
+  "question": {
+    "a": "Banana",
+    "answer": 1.5359,
+    "b": "Grape",
+    "qtype": "ratio",
+    "text": "How many times larger is the value of Banana than the value of Grape? Give a number such as 1.5. End your reply with a final line `ANSWER: <label or number>`."
+  },
+  "seed": 6000,
+  "sidecar": {
+    "axis": {
+      "scale": "linear",
+      "ticks": [
+        {
+          "value": 30,
+          "y_px": 528.0
+        },
+        {
+          "value": 40,
+          "y_px": 446.0
+        },
+        {
+          "value": 50,
+          "y_px": 364.0
+        },
+        {
+          "value": 60,
+          "y_px": 282.0
+        },
+        {
+          "value": 70,
+          "y_px": 200.0
+        },
+        {
+          "value": 80,
+          "y_px": 118.0
+        },
+        {
+          "value": 90,
+          "y_px": 36.0
+        }
+      ],
+      "truncated": true
+    },
+    "bars": [
+      {
+        "color": [
+          31,
+          119,
+          180
+        ],
+        "index": 0,
+        "label": "Guava",
+        "x0": 108.065,
+        "x1": 186.645
+      },
+      {
+        "color": [
+          255,
+          127,
+          14
+        ],
+        "index": 1,
+        "label": "Peach",
+        "x0": 220.323,
+        "x1": 298.903
+      },
+      {
+        "color": [
+          44,
+          160,
+          44
+        ],
+        "index": 2,
+        "label": "Tomato",
+        "x0": 332.581,
+        "x1": 411.161
+      },
+      {
+        "color": [
+          214,
+          39,
+          40
+        ],
+        "index": 3,
+        "label": "Grape",
+        "x0": 444.839,
+        "x1": 523.419
+      },
+      {
+        "color": [
+          148,
+          103,
+          189
+        ],
+        "index": 4,
+        "label": "Banana",
+        "x0": 557.097,
+        "x1": 635.677
+      },
+      {
+        "color": [
+          140,
+          86,
+          75
+        ],
+        "index": 5,
+        "label": "Lemon",
+        "x0": 669.355,
+        "x1": 747.935
+      }
+    ],
+    "height": 600,
+    "width": 800
+  },
+  "spec": {
+    "family": "deceptive_bar",
+    "labels": [
+      "Guava",
+      "Peach",
+      "Tomato",
+      "Grape",
+      "Banana",
+      "Lemon"
+    ],
+    "seed": 6000,
+    "style": {
+      "axis_mode": "truncated",
+      "trunc_frac": 0.75
+    },
+    "values": [
+      69.9,
+      59.7,
+      67.7,
+      47.4,
+      72.8,
+      56.0
+    ]
+  },
+  "task_id": "ca64feb623e9c556"
+}

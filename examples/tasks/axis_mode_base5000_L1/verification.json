@@ -1,0 +1,22 @@
+{
+  "agree": true,
+  "answer": 49.27,
+  "base": 5000,
+  "degraded_agree": true,
+  "knob": "axis_mode",
+  "level": 1,
+  "margin_px": null,
+  "n": 6,
+  "qtype": "read_value",
+  "reason": null,
+  "recovered": [
+    57.56,
+    67.64,
+    88.13,
+    44.07,
+    38.86,
+    49.27
+  ],
+  "status": "ok",
+  "task_id": "a632e27c8c392db3"
+}

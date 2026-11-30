@@ -142,7 +142,7 @@ def run(model: str = typer.Option("mock", help="`mock` or `gemini[:model-id]` (k
         limit: int = typer.Option(None, help="Only the first N verified tasks."),
         budget: float = typer.Option(50.0, help="Hard spend cap in USD."),
         repeat: int = typer.Option(0, help="Repeat index (part of the cache key)."),
-        max_tokens: int = typer.Option(4096, help="Output token limit (thinking tokens count)."),
+        max_tokens: int = typer.Option(8192, help="Output token limit (thinking tokens count)."),
         workers: int = typer.Option(1, help="Concurrent real-model calls (spend cap still enforced)."),
         yes: bool = typer.Option(False, "--yes", help="Skip the spend confirmation."), out: Path = OUT) -> None:
     """Ask a model the questions and print an accuracy table."""
@@ -178,6 +178,27 @@ def repro(out: Path = OUT) -> None:
         return
     typer.echo(f"DB-E102: manifest mismatch\n  recorded {recorded[:16]}\n  fresh    {fresh[:16]}", err=True)
     raise typer.Exit(1)
+
+
+@app.command()
+def report(dirs: list[Path] = typer.Argument(..., help="Run directories (knobs and/or deceptive suites)."),
+           out: Path = typer.Option(Path("report.html"), help="Where to write the single-file offline report."),
+           open_: bool = typer.Option(False, "--open", help="Open the report in the default browser.")) -> None:
+    """Paired McNemar + Holm analysis and a single-file offline HTML report."""
+    from dialbench import report as rep
+    from dialbench.analyze import headline
+
+    for d in dirs:
+        _need(d, "tasks.jsonl", "generate and run a model first")
+    res = rep.build_report(dirs, out)
+    typer.echo(f"report written to {out} (models: {', '.join(res['models'])}; real calls {res['calls']}; est. spend ${res['cost']:.2f})")
+    for m, cells in res["analyses"].items():
+        if m == "mock":
+            continue
+        typer.echo(headline(m, cells))
+    if open_:
+        import webbrowser
+        webbrowser.open(out.resolve().as_uri())
 
 
 def main() -> None:  # pragma: no cover

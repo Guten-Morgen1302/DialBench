@@ -1,0 +1,392 @@
+{
+  "metrics": {
+    "agreement": 1.0,
+    "answered": 660,
+    "by_knob_level": {
+      "axis_mode": {
+        "0": {
+          "agreement": 1.0,
+          "degraded_agreement": 1.0,
+          "disagreements": 0,
+          "dropped": 0,
+          "generated": 30,
+          "median_margin_px": 100.0,
+          "rejection_rate": 0.0,
+          "task_limited": false
+        },
+        "1": {
+          "agreement": 1.0,
+          "degraded_agreement": 1.0,
+          "disagreements": 0,
+          "dropped": 0,
+          "generated": 30,
+          "median_margin_px": 147.5,
+          "rejection_rate": 0.0,
+          "task_limited": false
+        }
+      },
+      "category_count": {
+        "0": {
+          "agreement": 1.0,
+          "degraded_agreement": 1.0,
+          "disagreements": 0,
+          "dropped": 0,
+          "generated": 30,
+          "median_margin_px": 116.0,
+          "rejection_rate": 0.0,
+          "task_limited": false
+        },
+        "1": {
+          "agreement": 1.0,
+          "degraded_agreement": 1.0,
+          "disagreements": 0,
+          "dropped": 0,
+          "generated": 30,
+          "median_margin_px": 116.0,
+          "rejection_rate": 0.0,
+          "task_limited": false
+        },
+        "2": {
+          "agreement": 1.0,
+          "degraded_agreement": 1.0,
+          "disagreements": 0,
+          "dropped": 0,
+          "generated": 30,
+          "median_margin_px": 116.0,
+          "rejection_rate": 0.0,
+          "task_limited": false
+        },
+        "3": {
+          "agreement": 1.0,
+          "degraded_agreement": 1.0,
+          "disagreements": 0,
+          "dropped": 0,
+          "generated": 30,
+          "median_margin_px": 116.0,
+          "rejection_rate": 0.0,
+          "task_limited": false
+        },
+        "4": {
+          "agreement": 1.0,
+          "degraded_agreement": 1.0,
+          "disagreements": 0,
+          "dropped": 0,
+          "generated": 30,
+          "median_margin_px": 116.0,
+          "rejection_rate": 0.0,
+          "task_limited": false
+        }
+      },
+      "clutter": {
+        "0": {
+          "agreement": 1.0,
+          "degraded_agreement": 1.0,
+          "disagreements": 0,
+          "dropped": 0,
+          "generated": 30,
+          "median_margin_px": 127,
+          "rejection_rate": 0.0,
+          "task_limited": false
+        },
+        "1": {
+          "agreement": 1.0,
+          "degraded_agreement": 1.0,
+          "disagreements": 0,
+          "dropped": 0,
+          "generated": 30,
+          "median_margin_px": 127,
+          "rejection_rate": 0.0,
+          "task_limited": false
+        },
+        "2": {
+          "agreement": 1.0,
+          "degraded_agreement": 1.0,
+          "disagreements": 0,
+          "dropped": 0,
+          "generated": 30,
+          "median_margin_px": 127,
+          "rejection_rate": 0.0,
+          "task_limited": false
+        },
+        "3": {
+          "agreement": 1.0,
+          "degraded_agreement": 1.0,
+          "disagreements": 0,
+          "dropped": 0,
+          "generated": 30,
+          "median_margin_px": 127,
+          "rejection_rate": 0.0,
+          "task_limited": false
+        },
+        "4": {
+          "agreement": 1.0,
+          "degraded_agreement": 1.0,
+          "disagreements": 0,
+          "dropped": 0,
+          "generated": 30,
+          "median_margin_px": 127,
+          "rejection_rate": 0.0,
+          "task_limited": false
+        }
+      },
+      "color_similarity": {
+        "0": {
+          "agreement": 1.0,
+          "degraded_agreement": 1.0,
+          "disagreements": 0,
+          "dropped": 0,
+          "generated": 30,
+          "median_margin_px": 151,
+          "rejection_rate": 0.0,
+          "task_limited": false
+        },
+        "1": {
+          "agreement": 1.0,
+          "degraded_agreement": 1.0,
+          "disagreements": 0,
+          "dropped": 0,
+          "generated": 30,
+          "median_margin_px": 151,
+          "rejection_rate": 0.0,
+          "task_limited": false
+        },
+        "2": {
+          "agreement": 1.0,
+          "degraded_agreement": 1.0,
+          "disagreements": 0,
+          "dropped": 0,
+          "generated": 30,
+          "median_margin_px": 151,
+          "rejection_rate": 0.0,
+          "task_limited": false
+        },
+        "3": {
+          "agreement": 1.0,
+          "degraded_agreement": 1.0,
+          "disagreements": 0,
+          "dropped": 0,
+          "generated": 30,
+          "median_margin_px": 151,
+          "rejection_rate": 0.0,
+          "task_limited": false
+        },
+        "4": {
+          "agreement": 1.0,
+          "degraded_agreement": 1.0,
+          "disagreements": 0,
+          "dropped": 0,
+          "generated": 30,
+          "median_margin_px": 151,
+          "rejection_rate": 0.0,
+          "task_limited": false
+        }
+      },
+      "value_gap": {
+        "0": {
+          "agreement": 1.0,
+          "degraded_agreement": 1.0,
+          "disagreements": 0,
+          "dropped": 0,
+          "generated": 30,
+          "median_margin_px": 149.5,
+          "rejection_rate": 0.0,
+          "task_limited": false
+        },
+        "1": {
+          "agreement": 1.0,
+          "degraded_agreement": 1.0,
+          "disagreements": 0,
+          "dropped": 0,
+          "generated": 30,
+          "median_margin_px": 93.5,
+          "rejection_rate": 0.0,
+          "task_limited": false
+        },
+        "2": {
+          "agreement": 1.0,
+          "degraded_agreement": 1.0,
+          "disagreements": 0,
+          "dropped": 0,
+          "generated": 30,
+          "median_margin_px": 56.0,
+          "rejection_rate": 0.0,
+          "task_limited": false
+        },
+        "3": {
+          "agreement": 1.0,
+          "degraded_agreement": 1.0,
+          "disagreements": 0,
+          "dropped": 0,
+          "generated": 30,
+          "median_margin_px": 30.0,
+          "rejection_rate": 0.0,
+          "task_limited": false
+        },
+        "4": {
+          "agreement": 1.0,
+          "degraded_agreement": 1.0,
+          "disagreements": 0,
+          "dropped": 0,
+          "generated": 30,
+          "median_margin_px": 15.0,
+          "rejection_rate": 0.0,
+          "task_limited": false
+        }
+      }
+    },
+    "by_n_categories": {
+      "11": {
+        "disagree": 0,
+        "dropped": 0,
+        "generated": 30
+      },
+      "15": {
+        "disagree": 0,
+        "dropped": 0,
+        "generated": 30
+      },
+      "3": {
+        "disagree": 0,
+        "dropped": 0,
+        "generated": 30
+      },
+      "5": {
+        "disagree": 0,
+        "dropped": 0,
+        "generated": 30
+      },
+      "6": {
+        "disagree": 0,
+        "dropped": 0,
+        "generated": 510
+      },
+      "8": {
+        "disagree": 0,
+        "dropped": 0,
+        "generated": 30
+      }
+    },
+    "by_question_type": {
+      "argmax": {
+        "disagree": 0,
+        "dropped": 0,
+        "generated": 279
+      },
+      "compare_two": {
+        "disagree": 0,
+        "dropped": 0,
+        "generated": 211
+      },
+      "read_value": {
+        "disagree": 0,
+        "dropped": 0,
+        "generated": 170
+      }
+    },
+    "disagreements": 0,
+    "dropped": 0,
+    "generated": 660,
+    "itt_agreement": 1.0,
+    "pairs": {
+      "axis_mode": {
+        "1": {
+          "excluded": 0,
+          "pairs": 30,
+          "usable": 30
+        }
+      },
+      "category_count": {
+        "1": {
+          "excluded": 0,
+          "pairs": 30,
+          "usable": 30
+        },
+        "2": {
+          "excluded": 0,
+          "pairs": 30,
+          "usable": 30
+        },
+        "3": {
+          "excluded": 0,
+          "pairs": 30,
+          "usable": 30
+        },
+        "4": {
+          "excluded": 0,
+          "pairs": 30,
+          "usable": 30
+        }
+      },
+      "clutter": {
+        "1": {
+          "excluded": 0,
+          "pairs": 30,
+          "usable": 30
+        },
+        "2": {
+          "excluded": 0,
+          "pairs": 30,
+          "usable": 30
+        },
+        "3": {
+          "excluded": 0,
+          "pairs": 30,
+          "usable": 30
+        },
+        "4": {
+          "excluded": 0,
+          "pairs": 30,
+          "usable": 30
+        }
+      },
+      "color_similarity": {
+        "1": {
+          "excluded": 0,
+          "pairs": 30,
+          "usable": 30
+        },
+        "2": {
+          "excluded": 0,
+          "pairs": 30,
+          "usable": 30
+        },
+        "3": {
+          "excluded": 0,
+          "pairs": 30,
+          "usable": 30
+        },
+        "4": {
+          "excluded": 0,
+          "pairs": 30,
+          "usable": 30
+        }
+      },
+      "value_gap": {
+        "1": {
+          "excluded": 0,
+          "pairs": 30,
+          "usable": 30
+        },
+        "2": {
+          "excluded": 0,
+          "pairs": 30,
+          "usable": 30
+        },
+        "3": {
+          "excluded": 0,
+          "pairs": 30,
+          "usable": 30
+        },
+        "4": {
+          "excluded": 0,
+          "pairs": 30,
+          "usable": 30
+        }
+      }
+    },
+    "rejection_rate": 0.0
+  },
+  "n_tasks": 660,
+  "schema_version": 1,
+  "tasks_sha256": "14588f9a52955d30f632ecbaf0fa09512a1460d2f6aa3e0d0d5a1464937c2b7d"
+}

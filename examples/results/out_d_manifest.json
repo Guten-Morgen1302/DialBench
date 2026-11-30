@@ -1,0 +1,76 @@
+{
+  "metrics": {
+    "agreement": 1.0,
+    "answered": 90,
+    "by_knob_level": {
+      "deception": {
+        "0": {
+          "agreement": 1.0,
+          "degraded_agreement": 1.0,
+          "disagreements": 0,
+          "dropped": 0,
+          "generated": 30,
+          "median_margin_px": null,
+          "rejection_rate": 0.0,
+          "task_limited": false
+        },
+        "1": {
+          "agreement": 1.0,
+          "degraded_agreement": 1.0,
+          "disagreements": 0,
+          "dropped": 0,
+          "generated": 30,
+          "median_margin_px": null,
+          "rejection_rate": 0.0,
+          "task_limited": false
+        },
+        "2": {
+          "agreement": 1.0,
+          "degraded_agreement": 1.0,
+          "disagreements": 0,
+          "dropped": 0,
+          "generated": 30,
+          "median_margin_px": null,
+          "rejection_rate": 0.0,
+          "task_limited": false
+        }
+      }
+    },
+    "by_n_categories": {
+      "6": {
+        "disagree": 0,
+        "dropped": 0,
+        "generated": 90
+      }
+    },
+    "by_question_type": {
+      "ratio": {
+        "disagree": 0,
+        "dropped": 0,
+        "generated": 90
+      }
+    },
+    "disagreements": 0,
+    "dropped": 0,
+    "generated": 90,
+    "itt_agreement": 1.0,
+    "pairs": {
+      "deception": {
+        "1": {
+          "excluded": 0,
+          "pairs": 30,
+          "usable": 30
+        },
+        "2": {
+          "excluded": 0,
+          "pairs": 30,
+          "usable": 30
+        }
+      }
+    },
+    "rejection_rate": 0.0
+  },
+  "n_tasks": 90,
+  "schema_version": 1,
+  "tasks_sha256": "75e0b4289e77b5f0899c440e92da3d7997d2d76194c3cfb315f63a768dcc9b35"
+}

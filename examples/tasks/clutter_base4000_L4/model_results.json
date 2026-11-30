@@ -1,0 +1,20 @@
+{
+  "gemini": {
+    "cached": false,
+    "input_tokens": 1089,
+    "n": 6,
+    "output_tokens": 361,
+    "qtype": "compare_two",
+    "reply": "To determine which is larger between Berry and Date, we can compare the heights of their respective bars:\n\n- **Berry**: approximately 56.5\n- **Date**: approximately 40.3\n\nTherefore, Berry is larger than Date.\n\nANSWER: Berry",
+    "task_id": "b00cd46c1e5723ad",
+    "verdict": "correct"
+  },
+  "mock": {
+    "knob_level": "clutter:4",
+    "model": "mock",
+    "n": 6,
+    "qtype": "compare_two",
+    "task_id": "b00cd46c1e5723ad",
+    "verdict": "correct"
+  }
+}

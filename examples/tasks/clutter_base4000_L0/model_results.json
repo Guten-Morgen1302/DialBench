@@ -1,0 +1,20 @@
+{
+  "gemini": {
+    "cached": false,
+    "input_tokens": 1089,
+    "n": 6,
+    "output_tokens": 100,
+    "qtype": "compare_two",
+    "reply": "Based on the chart:\n- **Berry** has a value of approximately 56.\n- **Date** has a value of approximately 40.\n\nTherefore, Berry is larger than Date.\n\nANSWER: Berry",
+    "task_id": "383b98f653b5a863",
+    "verdict": "correct"
+  },
+  "mock": {
+    "knob_level": "clutter:0",
+    "model": "mock",
+    "n": 6,
+    "qtype": "compare_two",
+    "task_id": "383b98f653b5a863",
+    "verdict": "correct"
+  }
+}

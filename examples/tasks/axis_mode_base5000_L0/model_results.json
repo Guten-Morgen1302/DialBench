@@ -1,0 +1,20 @@
+{
+  "gemini": {
+    "cached": false,
+    "input_tokens": 1092,
+    "n": 6,
+    "output_tokens": 971,
+    "qtype": "read_value",
+    "reply": "Based on the bar chart, the height of the Peach bar reaches just below 50, at 49.\n\nANSWER: 49",
+    "task_id": "1a02a341670cf442",
+    "verdict": "correct"
+  },
+  "mock": {
+    "knob_level": "axis_mode:0",
+    "model": "mock",
+    "n": 6,
+    "qtype": "read_value",
+    "task_id": "1a02a341670cf442",
+    "verdict": "correct"
+  }
+}

@@ -1,0 +1,168 @@
+{
+  "knob": {
+    "base": 3000,
+    "level": 4,
+    "name": "color_similarity",
+    "realized_delta_e": [
+      4.74,
+      5.18
+    ],
+    "value": 5
+  },
+  "question": {
+    "answer": "Nectar",
+    "qtype": "argmax",
+    "text": "Which category has the highest value? End your reply with a final line `ANSWER: <label or number>`."
+  },
+  "seed": 3000,
+  "sidecar": {
+    "axis": {
+      "scale": "linear",
+      "ticks": [
+        {
+          "value": 0.0,
+          "y_px": 528.0
+        },
+        {
+          "value": 50.0,
+          "y_px": 364.0
+        },
+        {
+          "value": 100.0,
+          "y_px": 200.0
+        },
+        {
+          "value": 150.0,
+          "y_px": 36.0
+        }
+      ],
+      "truncated": false
+    },
+    "bars": [
+      {
+        "color": [
+          218,
+          122,
+          127
+        ],
+        "index": 0,
+        "label": "Potato",
+        "x0": 108.065,
+        "x1": 186.645
+      },
+      {
+        "color": [
+          216,
+          125,
+          115
+        ],
+        "index": 1,
+        "label": "Orange",
+        "x0": 220.323,
+        "x1": 298.903
+      },
+      {
+        "color": [
+          212,
+          128,
+          105
+        ],
+        "index": 2,
+        "label": "Nectar",
+        "x0": 332.581,
+        "x1": 411.161
+      },
+      {
+        "color": [
+          206,
+          132,
+          96
+        ],
+        "index": 3,
+        "label": "Lychee",
+        "x0": 444.839,
+        "x1": 523.419
+      },
+      {
+        "color": [
+          199,
+          136,
+          88
+        ],
+        "index": 4,
+        "label": "Carrot",
+        "x0": 557.097,
+        "x1": 635.677
+      },
+      {
+        "color": [
+          191,
+          140,
+          82
+        ],
+        "index": 5,
+        "label": "Lime",
+        "x0": 669.355,
+        "x1": 747.935
+      }
+    ],
+    "height": 600,
+    "width": 800
+  },
+  "spec": {
+    "family": "bar",
+    "labels": [
+      "Potato",
+      "Orange",
+      "Nectar",
+      "Lychee",
+      "Carrot",
+      "Lime"
+    ],
+    "seed": 3000,
+    "style": {
+      "colors": [
+        [
+          218,
+          122,
+          127
+        ],
+        [
+          216,
+          125,
+          115
+        ],
+        [
+          212,
+          128,
+          105
+        ],
+        [
+          206,
+          132,
+          96
+        ],
+        [
+          199,
+          136,
+          88
+        ],
+        [
+          191,
+          140,
+          82
+        ]
+      ],
+      "legend": true
+    },
+    "values": [
+      29.0,
+      59.8,
+      91.0,
+      15.4,
+      56.4,
+      37.7
+    ]
+  },
+  "task_id": "be2555215234c242"
+}

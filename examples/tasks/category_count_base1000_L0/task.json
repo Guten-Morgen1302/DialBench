@@ -1,0 +1,91 @@
+{
+  "knob": {
+    "base": 1000,
+    "level": 0,
+    "name": "category_count",
+    "value": 3
+  },
+  "question": {
+    "answer": 93.9,
+    "label": "Pear",
+    "qtype": "read_value",
+    "text": "What is the value of Pear? Give a number. End your reply with a final line `ANSWER: <label or number>`."
+  },
+  "seed": 1000,
+  "sidecar": {
+    "axis": {
+      "scale": "linear",
+      "ticks": [
+        {
+          "value": 0.0,
+          "y_px": 528.0
+        },
+        {
+          "value": 50.0,
+          "y_px": 364.0
+        },
+        {
+          "value": 100.0,
+          "y_px": 200.0
+        },
+        {
+          "value": 150.0,
+          "y_px": 36.0
+        }
+      ],
+      "truncated": false
+    },
+    "bars": [
+      {
+        "color": [
+          31,
+          119,
+          180
+        ],
+        "index": 0,
+        "label": "Pear",
+        "x0": 134.375,
+        "x1": 286.625
+      },
+      {
+        "color": [
+          255,
+          127,
+          14
+        ],
+        "index": 1,
+        "label": "Orange",
+        "x0": 351.875,
+        "x1": 504.125
+      },
+      {
+        "color": [
+          44,
+          160,
+          44
+        ],
+        "index": 2,
+        "label": "Date",
+        "x0": 569.375,
+        "x1": 721.625
+      }
+    ],
+    "height": 600,
+    "width": 800
+  },
+  "spec": {
+    "family": "bar",
+    "labels": [
+      "Pear",
+      "Orange",
+      "Date"
+    ],
+    "seed": 1000,
+    "values": [
+      93.9,
+      57.5,
+      43.0
+    ]
+  },
+  "task_id": "cce7d8117addf5dd"
+}

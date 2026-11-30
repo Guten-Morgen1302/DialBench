@@ -1,0 +1,102 @@
+{
+  "killed": 12,
+  "total": 12,
+  "mutants": [
+    {
+      "id": 1,
+      "file": "verify.py",
+      "description": "tick positions no longer cross-checked against pixels",
+      "result": "killed",
+      "caught_by": "tests/test_verify.py::test_fault_sidecar_only_shift_is_caught",
+      "seconds": 15.2
+    },
+    {
+      "id": 2,
+      "file": "verify.py",
+      "description": "lowest tick no longer required to sit on the detected baseline",
+      "result": "killed",
+      "caught_by": "tests/test_verify.py::test_fault_both_renderer_and_sidecar_shifted_is_caught_by_the_pixel_only_check",
+      "seconds": 15.3
+    },
+    {
+      "id": 3,
+      "file": "verify.py",
+      "description": "bars no longer required to end on the baseline",
+      "result": "killed",
+      "caught_by": "tests/test_verifier_gaps.py::test_bars_floating_above_the_baseline_are_rejected",
+      "seconds": 118.6
+    },
+    {
+      "id": 4,
+      "file": "verify.py",
+      "description": "ambiguity gate switched off",
+      "result": "killed",
+      "caught_by": "tests/test_verify.py::test_ambiguity_gate_drops_near_ties",
+      "seconds": 17.3
+    },
+    {
+      "id": 5,
+      "file": "verify.py",
+      "description": "calibration assumes the axis starts at zero (breaks truncated axes)",
+      "result": "killed",
+      "caught_by": "tests/test_deceptive.py::test_verifier_recovers_the_data_ratio_through_the_axis_not_the_bar_heights",
+      "seconds": 17.6
+    },
+    {
+      "id": 6,
+      "file": "verify.py",
+      "description": "ratio taken from bar heights instead of axis-calibrated values (the deceptive-chart trap)",
+      "result": "killed",
+      "caught_by": "tests/test_deceptive.py::test_verifier_recovers_the_data_ratio_through_the_axis_not_the_bar_heights",
+      "seconds": 18.2
+    },
+    {
+      "id": 7,
+      "file": "verify.py",
+      "description": "numeric tolerance made infinite",
+      "result": "killed",
+      "caught_by": "tests/test_normalize.py::test_scoring_verdicts",
+      "seconds": 17.0
+    },
+    {
+      "id": 8,
+      "file": "verify.py",
+      "description": "ratio agreement always true",
+      "result": "killed",
+      "caught_by": "tests/test_verifier_gaps.py::test_ratio_agreement_has_a_real_tolerance",
+      "seconds": 117.5
+    },
+    {
+      "id": 9,
+      "file": "verify.py",
+      "description": "strict mode accepts bars crossed by clutter",
+      "result": "killed",
+      "caught_by": "tests/test_verifier_gaps.py::test_strict_mode_drops_a_bar_that_is_only_partly_covered",
+      "seconds": 122.9
+    },
+    {
+      "id": 10,
+      "file": "normalize.py",
+      "description": "scorer marks every label answer correct",
+      "result": "killed",
+      "caught_by": "tests/test_normalize.py::test_scoring_verdicts",
+      "seconds": 19.0
+    },
+    {
+      "id": 11,
+      "file": "normalize.py",
+      "description": "scorer marks every numeric answer correct",
+      "result": "killed",
+      "caught_by": "tests/test_normalize.py::test_scoring_verdicts",
+      "seconds": 16.9
+    },
+    {
+      "id": 12,
+      "file": "questions.py",
+      "description": "ground truth for 'highest' computed as 'lowest'",
+      "result": "killed",
+      "caught_by": "tests/test_pipeline.py::test_verify_metrics_and_gates",
+      "seconds": 87.9
+    }
+  ]
+}

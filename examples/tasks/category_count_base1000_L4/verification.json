@@ -1,0 +1,31 @@
+{
+  "agree": true,
+  "answer": 93.9,
+  "base": 1000,
+  "degraded_agree": true,
+  "knob": "category_count",
+  "level": 4,
+  "margin_px": null,
+  "n": 15,
+  "qtype": "read_value",
+  "reason": null,
+  "recovered": [
+    93.9,
+    57.62,
+    42.99,
+    22.26,
+    22.87,
+    54.27,
+    51.22,
+    28.05,
+    31.1,
+    44.51,
+    53.05,
+    27.44,
+    28.66,
+    43.9,
+    48.48
+  ],
+  "status": "ok",
+  "task_id": "b2265ee5bc9b7d56"
+}

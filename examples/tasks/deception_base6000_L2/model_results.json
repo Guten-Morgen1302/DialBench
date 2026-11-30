@@ -1,0 +1,20 @@
+{
+  "gemini": {
+    "cached": false,
+    "input_tokens": 1106,
+    "n": 6,
+    "output_tokens": 4672,
+    "qtype": "ratio",
+    "reply": "To find how many times larger the value of Banana is than the value of Grape:\n\n- **Banana** \u2248 73\n- **Grape** \u2248 47\n\n$$\\frac{73}{47} \\approx 1.55$$\n\nANSWER: 1.55",
+    "task_id": "02b0c02264f75e2c",
+    "verdict": "correct"
+  },
+  "mock": {
+    "knob_level": "deception:2",
+    "model": "mock",
+    "n": 6,
+    "qtype": "ratio",
+    "task_id": "02b0c02264f75e2c",
+    "verdict": "correct"
+  }
+}

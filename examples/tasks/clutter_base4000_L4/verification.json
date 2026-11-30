@@ -1,0 +1,22 @@
+{
+  "agree": true,
+  "answer": "Berry",
+  "base": 4000,
+  "degraded_agree": true,
+  "knob": "clutter",
+  "level": 4,
+  "margin_px": 80,
+  "n": 6,
+  "qtype": "compare_two",
+  "reason": null,
+  "recovered": [
+    79.67,
+    39.02,
+    56.5,
+    14.02,
+    40.24,
+    34.35
+  ],
+  "status": "ok",
+  "task_id": "b00cd46c1e5723ad"
+}
