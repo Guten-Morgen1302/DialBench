@@ -5,8 +5,10 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
 import tempfile
 from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -59,28 +61,38 @@ def generate(out: Path, count: int, seed0: int = 0) -> list[dict]:
     return rows
 
 
-def generate_knobs(out: Path, bases: int = KNOB_BASES, seed0: int = 0) -> list[dict]:
+def _knob_rows(args: tuple) -> list[dict]:
+    """All levels of one (knob, base); writes the images. Top-level so a process pool can run it."""
+    out, knob, base_seed = args
+    rows = []
+    for level in range(len(LEVELS[knob])):
+        made = make_task(knob, level, base_seed)
+        spec, q, meta = made["spec"], made["question"], made["knob"]
+        png, sidecar = render(spec)
+        key = spec.canonical_json() + json.dumps(q, sort_keys=True) + json.dumps(meta, sort_keys=True)
+        task_id = hashlib.sha256(key.encode()).hexdigest()[:16]
+        (out / f"images/{task_id}.png").write_bytes(png)
+        row = {"task_id": task_id, "seed": base_seed, "spec": spec.to_dict(), "question": q, "knob": meta,
+               "sidecar": sidecar, "image": f"images/{task_id}.png"}
+        if knob in APPEARANCE_ONLY:
+            twin_png, twin_sidecar = render(spec, clean=True)
+            (out / f"twins/{task_id}.png").write_bytes(twin_png)
+            row["twin"] = {"image": f"twins/{task_id}.png", "sidecar": twin_sidecar}
+        rows.append(row)
+    return rows
+
+
+def generate_knobs(out: Path, bases: int = KNOB_BASES, seed0: int = 0, workers: int | None = None) -> list[dict]:
     """Every knob, every level, `bases` paired bases per knob. Appearance-only knobs also get a clean twin."""
     (out / "images").mkdir(parents=True, exist_ok=True)
     (out / "twins").mkdir(parents=True, exist_ok=True)
-    rows = []
-    for ki, knob in enumerate(KNOBS):
-        for b in range(bases):
-            base_seed = seed0 + 1000 * (ki + 1) + b
-            for level in range(len(LEVELS[knob])):
-                made = make_task(knob, level, base_seed)
-                spec, q, meta = made["spec"], made["question"], made["knob"]
-                png, sidecar = render(spec)
-                key = spec.canonical_json() + json.dumps(q, sort_keys=True) + json.dumps(meta, sort_keys=True)
-                task_id = hashlib.sha256(key.encode()).hexdigest()[:16]
-                (out / f"images/{task_id}.png").write_bytes(png)
-                row = {"task_id": task_id, "seed": base_seed, "spec": spec.to_dict(), "question": q, "knob": meta,
-                       "sidecar": sidecar, "image": f"images/{task_id}.png"}
-                if knob in APPEARANCE_ONLY:
-                    twin_png, twin_sidecar = render(spec, clean=True)
-                    (out / f"twins/{task_id}.png").write_bytes(twin_png)
-                    row["twin"] = {"image": f"twins/{task_id}.png", "sidecar": twin_sidecar}
-                rows.append(row)
+    jobs = [(out, knob, seed0 + 1000 * (ki + 1) + b) for ki, knob in enumerate(KNOBS) for b in range(bases)]
+    workers = workers if workers is not None else min(8, os.cpu_count() or 1)
+    if workers > 1 and len(jobs) > 4:
+        with ProcessPoolExecutor(max_workers=workers) as ex:
+            rows = [r for chunk in ex.map(_knob_rows, jobs, chunksize=4) for r in chunk]  # map keeps job order
+    else:
+        rows = [r for j in jobs for r in _knob_rows(j)]
     _write_jsonl(out / "tasks.jsonl", rows)
     with open(out / "config.json", "w", encoding="utf-8", newline="\n") as f:
         json.dump({"suite": "knobs", "seed0": seed0, "bases": bases}, f)
