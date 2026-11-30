@@ -14,9 +14,13 @@ from dialbench.env import scrub
 ADAPTER_VERSION = "gemini-v1"
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
-# Price table, USD per million tokens. Entries are ASSUMED unless the user overrides them; the real
-# per-call price is unknown to this tool, so the spend guard uses these as a deliberately high estimate.
-DEFAULT_PRICES = {"input_per_mtok": 1.00, "output_per_mtok": 5.00, "source": "assumed upper bound, not verified"}
+# Price table, USD per million tokens, for gemini-3.8-flash (standard paid tier).
+# Rates supplied by the project owner (not independently verified by this tool): input $0.75, output
+# $3.75, where output includes thinking tokens. NOTE: these rates are valid through 2026-12-31 and
+# DOUBLE to $1.50 input / $7.50 output starting 2027-01-01; update this table (or the spend guard will
+# under-count) before any run on or after that date.
+DEFAULT_PRICES = {"input_per_mtok": 0.75, "output_per_mtok": 3.75,
+                  "source": "owner-supplied standard paid tier, valid through 2026-12-31 (doubles 2027-01-01)"}
 
 
 class ProviderError(Exception):

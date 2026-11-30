@@ -29,14 +29,21 @@ class SceneSpec:
     labels: tuple
     values: tuple
     seed: int
+    style: tuple = ()  # sorted (key, value) pairs: axis_mode, legend, colors, clutter, gridlines
 
     def to_dict(self) -> dict:
-        return {
+        d = {
             "family": self.family,
             "labels": list(self.labels),
             "values": [round(float(v), 6) for v in self.values],
             "seed": self.seed,
         }
+        if self.style:
+            d["style"] = {k: (list(map(list, v)) if k == "colors" else v) for k, v in self.style}
+        return d
+
+    def style_dict(self) -> dict:
+        return {k: (tuple(tuple(c) for c in v) if k == "colors" else v) for k, v in self.style}
 
     def canonical_json(self) -> str:
         return json.dumps(self.to_dict(), sort_keys=True, separators=(",", ":"))
@@ -57,5 +64,15 @@ def make_spec(seed: int) -> SceneSpec:
     return SceneSpec("bar", tuple(labels), tuple(values), seed)
 
 
+def make_style(**kw) -> tuple:
+    out = []
+    for k, v in sorted(kw.items()):
+        if k == "colors":
+            v = tuple(tuple(int(x) for x in c) for c in v)
+        out.append((k, v))
+    return tuple(out)
+
+
 def spec_from_dict(d: dict) -> SceneSpec:
-    return SceneSpec(d["family"], tuple(d["labels"]), tuple(d["values"]), d["seed"])
+    style = make_style(**d["style"]) if d.get("style") else ()
+    return SceneSpec(d["family"], tuple(d["labels"]), tuple(d["values"]), d["seed"], style)

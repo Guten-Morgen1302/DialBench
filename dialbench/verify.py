@@ -52,24 +52,29 @@ def detect_axis(arr: np.ndarray):
     return xs, ticks, base
 
 
-def _bar_extent(arr: np.ndarray, bar: dict):
+def _bar_extent(arr: np.ndarray, bar: dict, tolerant: bool = False):
+    """Top and bottom row of a bar. Strict mode needs a perfectly clean, contiguous bar. Tolerant mode (the
+    degraded-image check) accepts thin lines and markers crossing the bar, but only if the bar is still mostly there."""
     x0, x1 = bar["x0"], bar["x1"]
     w = x1 - x0
     xs = np.arange(int(x0 + 0.3 * w), int(x1 - 0.3 * w) + 1)
     if len(xs) == 0:
         return None
     region = arr[:, xs, :].astype(int)
-    match = (np.abs(region - np.array(bar["color"])).sum(axis=2) <= 12).mean(axis=1) >= 0.99
-    rows = np.nonzero(match)[0]
-    if len(rows) < 3 or rows[-1] - rows[0] + 1 != len(rows):
+    frac = (np.abs(region - np.array(bar["color"])).sum(axis=2) <= 12).mean(axis=1)
+    rows = np.nonzero(frac >= (0.5 if tolerant else 0.99))[0]
+    if len(rows) < 3:
+        return None
+    span = rows[-1] - rows[0] + 1
+    if (len(rows) < 0.85 * span) if tolerant else (span != len(rows)):
         return None
     return int(rows[0]), int(rows[-1])
 
 
-def verify_task(arr: np.ndarray, sidecar: dict, question: dict) -> VerifyResult:
+def verify_task(arr: np.ndarray, sidecar: dict, question: dict, tolerant: bool = False) -> VerifyResult:
     h = arr.shape[0]
     ticks = sidecar["axis"]["ticks"]
-    t0 = next(t for t in ticks if t["value"] == 0)
+    t0 = min(ticks, key=lambda t: t["value"])  # lowest tick: zero, or the start of a truncated axis
     t1 = max(ticks, key=lambda t: t["value"])
 
     # pixel-only cross-check of the axis
@@ -84,11 +89,11 @@ def verify_task(arr: np.ndarray, sidecar: dict, question: dict) -> VerifyResult:
         return VerifyResult("axis_mismatch", "zero_tick_off_baseline")
 
     def value_at(top_row: float) -> float:
-        return (t0["y_px"] - top_row) * (t1["value"] - t0["value"]) / (t0["y_px"] - t1["y_px"])
+        return t0["value"] + (t0["y_px"] - top_row) * (t1["value"] - t0["value"]) / (t0["y_px"] - t1["y_px"])
 
     recovered, heights = {}, {}
     for bar in sidecar["bars"]:
-        ext = _bar_extent(arr, bar)
+        ext = _bar_extent(arr, bar, tolerant)
         if ext is None:
             return VerifyResult("dropped", "unseparable")
         top, bottom = ext

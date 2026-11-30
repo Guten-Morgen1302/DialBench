@@ -36,3 +36,22 @@ def make_question(spec: SceneSpec) -> dict:
 def question_for_verifier(q: dict) -> dict:
     """The verifier sees the question but never the answer."""
     return {k: v for k, v in q.items() if k != "answer"}
+
+
+def build_question(qtype: str, labels: list, values: list, label: str | None = None, a: str | None = None,
+                   b: str | None = None) -> dict:
+    """Exact question and answer from labels and values (used by the knob suites)."""
+    vals = dict(zip(labels, values))
+    q: dict = {"qtype": qtype}
+    if qtype == "argmax":
+        q["text"] = "Which category has the highest value?" + SUFFIX
+        q["answer"] = max(vals, key=vals.get)
+    elif qtype == "read_value":
+        q["label"] = label
+        q["text"] = f"What is the value of {label}? Give a number." + SUFFIX
+        q["answer"] = vals[label]
+    else:
+        q["a"], q["b"] = a, b
+        q["text"] = f"Which is larger: {a} or {b}?" + SUFFIX
+        q["answer"] = a if vals[a] >= vals[b] else b
+    return q

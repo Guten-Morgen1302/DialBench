@@ -26,9 +26,17 @@ def _need(out: Path, name: str, hint: str) -> None:
 
 
 @app.command()
-def generate(scale: str = typer.Option("smoke", help="smoke (50), slice (200) or full (1710)."),
+def generate(scale: str = typer.Option("smoke", help="smoke (50), slice (200) or full (1710); slice suite only."),
+             suite: str = typer.Option("slice", help="slice (Step 1 bar charts) or knobs (every difficulty knob, paired)."),
+             bases: int = typer.Option(pipeline.KNOB_BASES, help="Paired bases per knob; knobs suite only."),
              seed: int = typer.Option(0, help="Base seed."), out: Path = OUT) -> None:
     """Build the task set from seeds."""
+    if suite == "knobs":
+        rows = pipeline.generate_knobs(out, bases, seed)
+        typer.echo(f"generated {len(rows)} knob tasks ({bases} paired bases per knob) in {out}")
+        return
+    if suite != "slice":
+        _fail("DB-E001", f"unknown suite '{suite}'", "use `slice` or `knobs`")
     if scale not in pipeline.SCALES:
         _fail("DB-E001", f"unknown scale '{scale}'", f"use one of {', '.join(pipeline.SCALES)}")
     count = pipeline.SCALES[scale]
@@ -47,6 +55,19 @@ def verify(out: Path = OUT) -> None:
     typer.echo(f"agreement {m['agreement']:.2%} (target 99%)   intention-to-treat {m['itt_agreement']:.2%}   "
                f"rejection {m['rejection_rate']:.2%} (cap 15%)")
     typer.echo(f"manifest sha256 {manifest['tasks_sha256'][:16]}")
+    if m["by_knob_level"]:
+        typer.echo("\nper knob level (gate = clean-twin or direct verification; degraded = verifier on the image the model sees):")
+        typer.echo(f"  {'knob':<17}{'lvl':<4}{'gen':>4}{'drop':>5}{'reject':>8}{'agree':>8}{'degraded':>10}{'margin px':>11}  tag")
+        for knob, levels in m["by_knob_level"].items():
+            for lvl, c in levels.items():
+                med = "-" if c["median_margin_px"] is None else f"{c['median_margin_px']:.1f}"
+                tag = "TASK-LIMITED" if c["task_limited"] else ""
+                typer.echo(f"  {knob:<17}{lvl:<4}{c['generated']:>4}{c['dropped']:>5}{c['rejection_rate']:>8.1%}"
+                           f"{c['agreement']:>8.1%}{c['degraded_agreement']:>10.1%}{med:>11}  {tag}")
+        typer.echo("\npairs (each level vs its level-0 task on the same base):")
+        for knob, levels in m["pairs"].items():
+            cells = "  ".join(f"L{lvl}: {c['usable']}/{c['pairs']} usable" for lvl, c in levels.items())
+            typer.echo(f"  {knob:<17}{cells}")
     if not pipeline.gates_pass(m):
         typer.echo("DB-E101: quality gate failed (see rejections.jsonl for every dropped or disagreeing task)", err=True)
         raise typer.Exit(1)
@@ -115,6 +136,10 @@ def run(model: str = typer.Option("mock", help="`mock` or `gemini[:model-id]` (k
         _fail("DB-E003", str(e), "use `--model mock`")
         return
     typer.echo(f"model {model}: evaluated {res['evaluated']} verified tasks (unparseable replies: {res['unparseable']})")
+    if res["by_knob_level"]:
+        typer.echo("accuracy by knob level (level 0 = easiest / reference):")
+        for k, (c, n) in res["by_knob_level"].items():
+            typer.echo(f"  {k:<22} {c:>4}/{n:<4} {c / n:.1%}")
     typer.echo("accuracy by question type:")
     for k, (c, n) in res["by_question_type"].items():
         typer.echo(f"  {k:<12} {c:>4}/{n:<4} {c / n:.1%}")
