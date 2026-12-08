@@ -12,6 +12,7 @@ verifier measurements; they appear only in the `reveal` phase.
 from __future__ import annotations
 
 import hashlib
+import os
 import time
 import uuid
 from datetime import datetime, timezone
@@ -82,6 +83,13 @@ class Tracer:
 
 def _sha(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
+
+
+def _safe_err(e: Exception) -> str:
+    """Provider error text with the API key and access code removed, so the log can name the real cause."""
+    from dialbench.env import scrub
+    secrets = [os.environ.get(k, "") for k in ("GEMINI_API_KEY", "DIALBENCH_LIVE_CODE", "DIALBENCH_SECRET")]
+    return scrub(str(e), [s for s in secrets if s])[:300]
 
 
 def _timed(fn, *a, **k):
@@ -353,7 +361,8 @@ def _execute(p: dict, benchmark_ids: set, replay_index: dict):
             yield T.stage_end("MODEL", "failed", "live inference blocked")
         except Exception as e:  # noqa: BLE001  provider error: reported, never replaced by recorded/mock data
             yield T.log("MODEL", "ERROR", "dialbench.providers", "GeminiAdapter.call",
-                        f"Provider call failed ({type(e).__name__}); no fallback response is substituted", {"fallback_used": False})
+                        f"Provider call failed ({type(e).__name__}): {_safe_err(e)}. No fallback response is substituted",
+                        {"fallback_used": False})
             yield T.stage_end("MODEL", "failed", f"provider error ({type(e).__name__})")
         else:
             reply = live_info["reply"]
