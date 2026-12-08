@@ -32,6 +32,23 @@ def benchmark_ids() -> set:
     return set(replay_index())
 
 
+@lru_cache(maxsize=4)
+def plan(n: int) -> list[dict]:
+    """Deterministic stratified list of recorded benchmark tasks: round-robin over every (knob, level) cell."""
+    cells: dict = {}
+    for t in load()["tasks"]:
+        cells.setdefault((t["knob"], t["level"]), []).append(t)
+    keys = sorted(cells, key=lambda k: (ORDER.index(k[0]), k[1]))
+    out, i = [], 0
+    while len(out) < n:
+        for k in keys:
+            if len(out) < n and i < len(cells[k]):
+                t = cells[k][i]
+                out.append({"knob": t["knob"], "level": t["level"], "seed": t["base"], "qtype": "auto"})
+        i += 1
+    return out
+
+
 @lru_cache(maxsize=1)
 def summary() -> dict:
     d = load()

@@ -98,3 +98,71 @@ def test_benchmark_results_consistent_with_data():
 def test_no_credentials_in_responses():
     blob = json.dumps([c.get("/health").json(), c.get("/api/capabilities").json(), gen()])
     assert "GEMINI_API_KEY" not in blob and "AIza" not in blob
+
+
+# ---------------------------------------------------------------- execution tracing
+def stream(**body):
+    r = c.post("/api/execute/stream", json=body)
+    assert r.status_code == 200
+    return [json.loads(x) for x in r.text.splitlines()]
+
+
+def test_trace_events_are_ordered_and_match_the_verifier():
+    ev = stream(seed=4003, knob="clutter", level=2, mode="replay")
+    assert [e["seq"] for e in ev] == sorted(e["seq"] for e in ev)
+    assert ev[-1]["type"] == "done" and ev[-1]["status"] == "ok"
+    done = {e["stage"] for e in ev if e["type"] == "stage" and e["status"] == "done"}
+    assert done == set(trace_stages())
+    ver = next(e for e in ev if e.get("kind") == "verification")["payload"]
+    plain = c.post("/api/tasks/verify", json={"token": gen()["token"]}).json()
+    assert ver["pixel_answer"] == plain["pixel_answer"] and ver["truth"] == plain["truth"]
+    assert [b["recovered"] for b in ver["bars"]] == [b["recovered"] for b in plain["evidence"]["bars"]]
+    vlog = next(e for e in ev if e.get("fn") == "verify_task" and e["msg"].startswith("Verifier result"))
+    assert vlog["data"]["trace_matches_verifier"] is True
+
+
+def trace_stages():
+    from dialbench_web.trace import STAGES
+    return STAGES
+
+
+def test_tracing_does_not_change_scoring():
+    ev = stream(seed=4003, knob="clutter", level=2, mode="mock")
+    t = gen()
+    direct = c.post("/api/tasks/evaluate", json={"token": t["token"], "model": "mock"}).json()
+    assert ev[-1]["summary"]["verdict"] == direct["verdict"] and ev[-1]["summary"]["reply"] == direct["reply"]
+
+
+def test_human_challenge_withholds_truth_until_reveal():
+    ev = stream(seed=4003, knob="clutter", level=2, mode="human", phase="challenge")
+    blob = json.dumps(ev)
+    truth = c.post("/api/tasks/verify", json={"token": gen()["token"]}).json()["truth"]
+    assert ev[-1]["status"] == "awaiting_answer"
+    assert not any(e.get("stage") in ("VERIFY", "SCORE") for e in ev)
+    assert not any(e.get("kind") in ("overlay_bar", "overlay_axis", "verification", "summary") for e in ev)
+    assert f'"ground_truth":"{truth}"' not in blob.replace(": ", ":").replace(", ", ",")
+    rv = stream(seed=4003, knob="clutter", level=2, mode="human", phase="reveal", answer=str(truth))
+    assert rv[-1]["summary"]["verdict"] == "correct"
+    assert not any(e.get("stage") == "RENDER" for e in rv)
+
+
+def test_replay_without_recording_is_skipped_not_fabricated():
+    ev = stream(seed=123456, knob="clutter", level=2, mode="replay")
+    model = next(e for e in ev if e["type"] == "stage" and e["stage"] == "MODEL" and e["status"] != "running")
+    assert model["status"] == "skipped" and ev[-1]["summary"]["verdict"] is None
+
+
+def test_stream_rejects_bad_input_and_live_gemini_is_skipped():
+    assert c.post("/api/execute/stream", json={"seed": 1, "knob": "clutter", "level": 0, "mode": "x"}).status_code == 422
+    bad = stream(seed=1, knob="nope", level=0, mode="mock")
+    assert bad[-1]["status"] == "failed"
+    g = stream(seed=4003, knob="clutter", level=2, mode="gemini")
+    assert next(e for e in g if e["type"] == "stage" and e["stage"] == "MODEL" and e["status"] != "running")["status"] == "skipped"
+
+
+def test_benchmark_plan_is_stratified_and_recorded():
+    r = c.get("/api/benchmark/plan?n=50").json()["tasks"]
+    ids = benchmark.benchmark_ids()
+    assert len(r) == 50 and len({(t["knob"], t["level"]) for t in r}) > 20
+    assert all(service.make_full_task(t["knob"], t["level"], t["seed"])["task_id"] in ids for t in r)
+    assert c.get("/api/benchmark/plan?n=7").status_code == 422

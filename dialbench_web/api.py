@@ -8,10 +8,20 @@ import time
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from dialbench_web import benchmark, service
+from dialbench_web import benchmark, service, trace
+
+NL = chr(10)
+
+
+def _plain(o):
+    """numpy scalars from the engine -> plain python"""
+    if hasattr(o, "item"):
+        return o.item()
+    raise TypeError(type(o).__name__)
+
 
 ROOT = Path(__file__).resolve().parent.parent
 app = FastAPI(title="DialBench API", version=service.ENGINE_VERSION, docs_url="/api/docs", openapi_url="/api/openapi.json")
@@ -41,6 +51,16 @@ class AnswerIn(TokenIn):
 
 class EvaluateIn(TokenIn):
     model: str = Field("mock", max_length=16)
+
+
+class ExecuteIn(BaseModel):
+    seed: int = Field(ge=0, le=service.SEED_MAX)
+    knob: str = Field(max_length=32)
+    level: int = Field(ge=0, le=4)
+    qtype: str = Field("auto", max_length=16)
+    mode: str = Field("mock", max_length=16)
+    phase: str = Field("full", max_length=16)
+    answer: str | None = Field(None, max_length=80)
 
 
 class CompareIn(BaseModel):
@@ -105,6 +125,38 @@ def evaluate(body: EvaluateIn):
         if isinstance(e, service.TaskError):
             raise
         return JSONResponse({"error": "model_error", "detail": f"The model call failed ({type(e).__name__})."}, status_code=502)
+
+
+@app.post("/api/execute/stream")
+def execute_stream(body: ExecuteIn):
+    if body.mode not in ("human", "mock", "replay", "gemini"):
+        raise service.TaskError("mode must be human, mock, replay or gemini")
+    if body.phase not in ("full", "challenge", "reveal"):
+        raise service.TaskError("phase must be full, challenge or reveal")
+    p = body.model_dump()
+    if p["mode"] != "human":
+        p["phase"] = "full"
+    elif p["phase"] == "full":
+        p["phase"] = "reveal"
+
+    def gen():
+        try:
+            for ev in trace.execute(p, benchmark.benchmark_ids(), benchmark.replay_index()):
+                yield json.dumps(ev, separators=(",", ":"), default=_plain) + NL
+        except service.TaskError as e:
+            yield json.dumps({"type": "done", "status": "failed", "error": str(e)}) + NL
+        except Exception as e:  # noqa: BLE001  (never leak traces to the client)
+            yield json.dumps({"type": "done", "status": "failed", "error": f"internal error ({type(e).__name__})"}) + NL
+
+    return StreamingResponse(gen(), media_type="application/x-ndjson",
+                             headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"})
+
+
+@app.get("/api/benchmark/plan")
+def benchmark_plan(n: int = 10):
+    if n not in (10, 25, 50, 100):
+        raise service.TaskError("n must be 10, 25, 50 or 100")
+    return {"n": n, "tasks": benchmark.plan(n)}
 
 
 @app.post("/api/tasks/compare")
