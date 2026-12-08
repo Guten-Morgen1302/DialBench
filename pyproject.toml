@@ -12,13 +12,17 @@ license = { text = "MIT" }
 dependencies = ["httpx", "matplotlib", "numpy", "pillow", "typer"]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+web = ["fastapi"]
+dev = ["pytest", "fastapi", "httpx"]
 
 [project.scripts]
 dialbench = "dialbench.cli:app"
 
 [tool.setuptools]
-packages = ["dialbench"]
+packages = ["dialbench", "dialbench_web"]
+
+[tool.setuptools.package-data]
+dialbench_web = ["data/*.json", "build_info.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

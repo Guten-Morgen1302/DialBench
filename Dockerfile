@@ -5,6 +5,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 MPLCONFIGDIR=/tmp/mpl
 WORKDIR /app
 COPY pyproject.toml README.md ./
 COPY dialbench ./dialbench
+COPY dialbench_web ./dialbench_web
 RUN pip install --no-cache-dir -e ".[dev]"
 COPY tests ./tests
 COPY scripts ./scripts
