@@ -4,7 +4,7 @@
 
 ```mermaid
 flowchart TD
-    S([docker run]) --> A["1/5 pytest -q<br/>95 tests"]
+    S([docker run]) --> A["1/5 pytest -q<br/>135 tests"]
     A --> B["2/5 slice: generate 200, verify, repro"]
     B --> C["3/5 knobs: generate 660, verify, repro<br/>deceptive: generate 90, verify, repro"]
     C --> D["4/5 mock model on knobs and deceptive"]
@@ -21,7 +21,7 @@ flowchart TD
 
 | Stage | Commands | What a pass means |
 |---|---|---|
-| 1/5 | `python -m pytest -q` | All 95 unit, integration and fault-injection tests pass |
+| 1/5 | `python -m pytest -q` | All 135 unit, integration, fault-injection, web API and PDF report tests pass |
 | 2/5 | `generate --scale slice`, `verify`, `repro` | The Step 1 slice meets the gates (agreement at least 99%, rejection at most 15%) and reproduces |
 | 3/5 | `generate --suite knobs` and `deceptive`, `verify`, `repro` | The 660 knob tasks and 90 deceptive tasks meet every per-level gate and reproduce from seeds |
 | 4/5 | `run --model mock` | The offline model path works end to end on both suites |
@@ -32,7 +32,7 @@ flowchart TD
 These are the real values printed by the run (the same hashes appear in `VALIDATION_EVIDENCE.md`):
 
 ```text
-95 passed in 31.32s
+95 passed in 31.32s     # original 95-test run; the suite now has 135 tests, so the count differs
 agreement 100.00% (target 99%)   intention-to-treat 95.50%   rejection 4.50% (cap 15%)    # slice
 manifest sha256 6eb3940ee1eff4d1
 repro OK: manifest 6eb3940ee1eff4d1 reproduced

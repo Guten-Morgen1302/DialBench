@@ -52,7 +52,7 @@ On one Windows 11 machine with Docker Desktop (a single observation, not a bench
 | Step | Time | Result |
 |---|---|---|
 | `docker build -t dialbench .` | 1 min 49 s | built, tagged `dialbench:latest` |
-| `docker run --rm dialbench` | 1 min 44 s | 95 tests passed (31 s); all repro checks OK; ended with `done: /tmp/dialbench_judge/report.html` |
+| `docker run --rm dialbench` | 1 min 44 s | 95 tests passed (31 s; observed on the original 95-test suite, which now has 135 tests); all repro checks OK; ended with `done: /tmp/dialbench_judge/report.html` |
 
 Build time depends on network speed; run time depends on CPU count (generation uses a process pool).
 

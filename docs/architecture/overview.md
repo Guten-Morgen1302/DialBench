@@ -104,7 +104,7 @@ flowchart LR
 | Statistical honesty | Exact McNemar on paired data, Holm correction, "not testable at this n" | [statistics.md](statistics.md) |
 | Cost safety | Cache, reserved spend before dispatch, hard cap with exit code 3 | [cost-and-limits](../operations/cost-and-limits.md) |
 | Offline operation | Mock model, single-file report with no scripts or network | [Docker judge run](../deployment/judge-run.md) |
-| Testability | 95 tests, fault injection, 12 mutants | [testing](../development/testing.md) |
+| Testability | 135 tests, fault injection, 12 mutants | [testing](../development/testing.md) |
 
 ## Technology
 

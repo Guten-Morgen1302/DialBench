@@ -66,8 +66,8 @@ These were found while documenting. They are **reported, not fixed**: no source 
 |---|---|
 | YouTube video link `https://youtu.be/4M5qS-X4YeE` | Supplied by the team; **not opened or verified** during this audit |
 | Evaluated model id `gemini-3.8-flash` and the price table | Recorded in the repository's own evidence; **not independently verified** |
-| Team member names and roles | **Placeholder** in the README Team table |
-| Slide deck (PPT) | **Placeholder**: [`docs/presentation/`](presentation/README.md) |
+| Team member names and roles | Added to the README Team table; the three non-lead roles were assigned by the project lead's assistant and should be confirmed by each member |
+| Slide deck | Added as a PDF: [`docs/presentation/`](presentation/README.md). Its first slide still says "95 tests" (exported before later tests were added) |
 | Docker timings on other machines | Single observation only |
 | WCAG conformance of the HTML report | Basic practices only; **not audited** |
 | Security | Controls described from the code and tests; **no security audit** was performed |

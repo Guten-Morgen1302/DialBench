@@ -27,6 +27,7 @@ flowchart LR
 | [Deployment](deployment/README.md) | [Docker](deployment/docker.md) | Judge image, judge run |
 | [Development](development/README.md) | [Setup](development/setup.md) | Setup, testing and mutation testing, contributing |
 | [Frontend](frontend/README.md) | [The HTML report](frontend/report.md) | Offline report, CLI output design |
+| [Web app](../WEB_DEPLOYMENT.md) | | Live Vercel console, streaming trace, live Gemini, PDF report, deploy and rollback |
 | [Operations](operations/README.md) | [Runbook](operations/runbook.md) | Runbook, cost and limits, reproducibility, security |
 | [Presentation](presentation/README.md) | | The submitted slide deck (PDF) |
 | [Documentation audit](DOCUMENTATION_AUDIT.md) | | What was verified against the code and what is still open |

@@ -59,7 +59,7 @@ Everything in the video is real command output from this repository, run offline
 - **Clutter is its one clear weakness**: accuracy falls from 97% to 63-80%, and at two distractor lines the drop is **-33.3 points, significant after Holm correction (p = 0.0078)**.
 - Where the sample is too small to tell, the report says **"not testable at this n"** instead of claiming "no effect".
 
-**Why you can trust it.** 124 tests pass, the verifier agrees with ground truth on **750 of 750** sweep tasks, deliberately broken verifiers are caught (**12 of 12** mutants killed), and every suite **reproduces from seeds** (`repro`).
+**Why you can trust it.** 135 tests, the verifier agrees with ground truth on **750 of 750** sweep tasks, deliberately broken verifiers are caught (**12 of 12** mutants killed), and every suite **reproduces from seeds** (`repro`).
 
 | If you have... | Do this |
 |---|---|
@@ -263,10 +263,6 @@ Report anatomy and how it is built: [`docs/frontend/report.md`](docs/frontend/re
 | Live demo | https://dialbench.vercel.app |
 | Source code | https://github.com/Guten-Morgen1302/DialBench |
 
----|---|
-| PPT file | `docs/presentation/DialBench_Deck.pptx` &nbsp;*(to be added)* |
-| Slides (PDF / link) | *(to be added)* |
-
 ---
 
 ## Run it
@@ -278,7 +274,7 @@ docker build -t dialbench .
 docker run --rm dialbench
 ```
 
-The container runs [`scripts/judge_run.sh`](scripts/judge_run.sh): the 124 tests, then generate, verify and `repro` for the slice, knob and deceptive suites, the mock model, and the report. It ends with `done: /tmp/dialbench_judge/report.html`. To read the report on your machine:
+The container runs [`scripts/judge_run.sh`](scripts/judge_run.sh): the 135 tests, then generate, verify and `repro` for the slice, knob and deceptive suites, the mock model, and the report. It ends with `done: /tmp/dialbench_judge/report.html`. To read the report on your machine:
 
 ```bash
 docker run --rm -v "$PWD/out:/out" -e OUT=/out dialbench   # on Windows Git Bash prefix MSYS_NO_PATHCONV=1

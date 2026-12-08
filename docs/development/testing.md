@@ -1,6 +1,6 @@
 # Testing
 
-**95 tests, 95 passed** (`python -m pytest`). The full run took about 31 s inside Docker on one machine and 192 s in an earlier local run recorded in `validation/pytest_log.txt`. Raw log: [`validation/pytest_log.txt`](../../validation/pytest_log.txt).
+**135 tests** (`python -m pytest`): 96 engine and CLI tests, 29 web API tests and 10 PDF report tests. The recorded full run in [`validation/pytest_log.txt`](../../validation/pytest_log.txt) is the 124-test run that preceded the PDF report (124 passed); the 10 PDF report tests were added afterwards and passed when run on their own. The original 95-test engine suite took about 31 s inside Docker.
 
 ```bash
 python -m pytest                              # everything
@@ -13,7 +13,7 @@ python scripts/mutation_check.py              # break the verifier on purpose (a
 | File | Tests | Covers |
 |---|---|---|
 | `test_spec_questions.py` | 6 | Seeded spec determinism and hash stability, per-field seeds, exact answers, the verifier view has no answer |
-| `test_normalize.py` | 12 | Answer parsing and scoring: placeholders, ranges, `12K`, label matching |
+| `test_normalize.py` | 13 | Answer parsing and scoring: placeholders, ranges, `12K`, label matching |
 | `test_verify.py` | 6 | Verifier accuracy, known-answer synthetic image, ambiguity gate, malformed images, **fault injection** |
 | `test_verifier_gaps.py` | 3 | Gaps found by the mutation check: floating bars, ratio tolerance, strict vs tolerant reading |
 | `test_pipeline.py` | 5 | Generate, verify gates, rejections never change the answer, mock run, repro and tamper detection |
@@ -22,6 +22,8 @@ python scripts/mutation_check.py              # break the verifier on purpose (a
 | `test_deceptive.py` | 9 | Deceptive family: shared data and answer, ratio strength, axis-calibrated verification, fooled logic |
 | `test_real_runner.py` | 17 | Gemini adapter with a mock transport, cache, spend cap, concurrency, key redaction, truncation, migration |
 | `test_analyze.py` | 6 | McNemar and Holm against hand-computed values, "not testable" cells, offline report |
+| `test_web_api.py` | 29 | Website API: deterministic generation, every difficulty dimension, signed tokens, tracing and streaming order, human-mode concealment, recorded-vs-live honesty, live Gemini gating with a stub (image and question only), verified-only model calls, real-math payload |
+| `test_report_pdf.py` | 10 | PDF report: real PDF with the run's actual identifiers and numbers, embedded chart hash, secret redaction, partial benchmark label, verify-only, blocked-live and stub-live sections, gzip and malformed-input handling |
 
 ## Fault injection
 

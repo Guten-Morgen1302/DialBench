@@ -6,7 +6,7 @@ Reproduce offline in Docker with `docker build -t dialbench . && docker run --rm
 
 ## 1. Tests
 
-**96 tests, 96 passed** (`python -m pytest -v`, 192 s, log in `validation/pytest_log.txt`).
+**135 tests** in the current suite (96 engine and CLI, 29 web API, 10 PDF report). The recorded log in `validation/pytest_log.txt` is the 124-test run (124 passed, 243 s) made before the PDF report tests were added; the 12 of 12 mutant result below was re-checked at that point.
 
 | File | Covers |
 |---|---|
@@ -18,6 +18,8 @@ Reproduce offline in Docker with `docker build -t dialbench . && docker run --rm
 | `test_deceptive.py` | deceptive family: shared question and answer, misleading-ratio strength, axis-calibrated verification |
 | `test_real_runner.py` | Gemini adapter (mock transport), cache, spend cap, concurrency, key redaction, truncation |
 | `test_analyze.py` | exact McNemar and Holm against hand-computed values, "not testable" cells, offline report |
+| `test_web_api.py` | website API: determinism, every dimension, tracing order, human-mode concealment, recorded vs live honesty, live gating with a stub |
+| `test_report_pdf.py` | PDF report: real PDF with the run's actual numbers, redaction, partial label, verify-only and live sections |
 | `test_verifier_gaps.py` | three gaps found by the mutation check (section 3) |
 
 ## 2. Verifier agreement and rejection
