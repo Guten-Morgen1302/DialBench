@@ -7,11 +7,21 @@ import os
 import time
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from dialbench_web import benchmark, service
+from dialbench_web import benchmark, service, trace
+
+NL = chr(10)
+
+
+def _plain(o):
+    """numpy scalars from the engine -> plain python"""
+    if hasattr(o, "item"):
+        return o.item()
+    raise TypeError(type(o).__name__)
+
 
 ROOT = Path(__file__).resolve().parent.parent
 app = FastAPI(title="DialBench API", version=service.ENGINE_VERSION, docs_url="/api/docs", openapi_url="/api/openapi.json")
@@ -40,7 +50,17 @@ class AnswerIn(TokenIn):
 
 
 class EvaluateIn(TokenIn):
-    model: str = Field("mock", max_length=16)
+    model: str = Field("replay", max_length=16)
+
+
+class ExecuteIn(BaseModel):
+    seed: int = Field(ge=0, le=service.SEED_MAX)
+    knob: str = Field(max_length=32)
+    level: int = Field(ge=0, le=4)
+    qtype: str = Field("auto", max_length=16)
+    mode: str = Field("replay", max_length=16)
+    phase: str = Field("full", max_length=16)
+    answer: str | None = Field(None, max_length=80)
 
 
 class CompareIn(BaseModel):
@@ -95,16 +115,53 @@ def answer(body: AnswerIn):
 
 
 @app.post("/api/tasks/evaluate")
-def evaluate(body: EvaluateIn):
+def evaluate(body: EvaluateIn, x_dialbench_live_code: str | None = Header(None)):
     bundle = _bundle_from_token(body.token)
     try:
-        return service.evaluate_task(bundle, body.model, benchmark.replay_index())
+        return service.evaluate_task(bundle, body.model, benchmark.replay_index(), x_dialbench_live_code)
     except PermissionError as e:
         return JSONResponse({"error": "model_unavailable", "detail": str(e)}, status_code=403)
     except Exception as e:  # noqa: BLE001  (a provider failure must not crash the app or leak details)
         if isinstance(e, service.TaskError):
             raise
         return JSONResponse({"error": "model_error", "detail": f"The model call failed ({type(e).__name__})."}, status_code=502)
+
+
+@app.post("/api/execute/stream")
+def execute_stream(body: ExecuteIn, x_dialbench_live_code: str | None = Header(None)):
+    if body.mode not in ("human", "replay", "gemini", "none") + (("mock",) if service.mock_enabled() else ()):
+        raise service.TaskError("mode must be human, replay, gemini or none")
+    if body.phase not in ("full", "challenge", "reveal"):
+        raise service.TaskError("phase must be full, challenge or reveal")
+    p = body.model_dump()
+    p["live_code"] = x_dialbench_live_code
+    if p["mode"] != "human":
+        p["phase"] = "full"
+    elif p["phase"] == "full":
+        p["phase"] = "reveal"
+
+    def gen():
+        try:
+            for ev in trace.execute(p, benchmark.benchmark_ids(), benchmark.replay_index()):
+                yield json.dumps(ev, separators=(",", ":"), default=_plain) + NL
+        except service.TaskError as e:
+            yield json.dumps({"type": "done", "status": "failed", "error": str(e)}) + NL
+        except Exception as e:  # noqa: BLE001  (never leak traces to the client)
+            yield json.dumps({"type": "done", "status": "failed", "error": f"internal error ({type(e).__name__})"}) + NL
+
+    return StreamingResponse(gen(), media_type="application/x-ndjson",
+                             headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"})
+
+
+@app.get("/api/benchmark/plan")
+def benchmark_plan(n: int = 10, source: str = "recorded", knobs: str = "", seed: int = 0):
+    if n not in (10, 25, 50, 100):
+        raise service.TaskError("n must be 10, 25, 50 or 100")
+    ks = tuple(k for k in knobs.split(",") if k) or service.ALL_KNOBS
+    bad = [k for k in ks if k not in service.ALL_KNOBS]
+    if bad or source not in ("recorded", "fresh") or not 0 <= seed <= service.SEED_MAX - n:
+        raise service.TaskError("invalid benchmark plan request")
+    return {"n": n, "source": source, "tasks": benchmark.plan(n, source, ks, seed)}
 
 
 @app.post("/api/tasks/compare")
@@ -128,7 +185,7 @@ def compare(body: CompareIn):
                    "pixel_answer": ver["pixel_answer"], "margin_px": ver["evidence"]["margin_px"],
                    "degraded": ver["degraded"]},
                "visual_ratio": task["knob"].get("visual_ratio"), "evaluation": None}
-        if body.evaluate in ("mock", "replay"):
+        if body.evaluate in ("replay",) + (("mock",) if service.mock_enabled() else ()):
             try:
                 ev = service.evaluate_task(bundle, body.evaluate, benchmark.replay_index())
                 row["evaluation"] = {k: ev[k] for k in ("model", "mode", "reply", "parsed", "verdict")}

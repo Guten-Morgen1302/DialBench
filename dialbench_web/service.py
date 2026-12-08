@@ -291,17 +291,76 @@ def answer_task(bundle: dict, answer: str) -> dict:
             "truth": q["answer"], "explanation": explain(verdict, q, q["answer"])}
 
 
+LIVE_ENV = ("DIALBENCH_LIVE_GEMINI", "GEMINI_API_KEY", "GEMINI_MODEL", "DIALBENCH_LIVE_CODE")
+_LIVE_SLOTS = threading.BoundedSemaphore(2)  # at most two simultaneous provider calls per instance
+
+
+def mock_enabled() -> bool:
+    """The mock adapter exists for automated tests only. It is never offered on the public site."""
+    return os.environ.get("DIALBENCH_ENABLE_MOCK") == "1"
+
+
+def live_missing() -> list[str]:
+    """Names (never values) of the server-side variables that still have to be configured for live Gemini."""
+    miss = []
+    if os.environ.get("DIALBENCH_LIVE_GEMINI") != "1":
+        miss.append("DIALBENCH_LIVE_GEMINI=1")
+    for k in ("GEMINI_API_KEY", "GEMINI_MODEL", "DIALBENCH_LIVE_CODE"):
+        if not os.environ.get(k):
+            miss.append(k)
+    return miss
+
+
 def live_gemini_enabled() -> bool:
-    return (os.environ.get("DIALBENCH_LIVE_GEMINI") == "1" and bool(os.environ.get("GEMINI_API_KEY"))
-            and bool(os.environ.get("GEMINI_MODEL")))
+    return not live_missing()
 
 
-def evaluate_task(bundle: dict, model: str, replay_index: dict) -> dict:
+def live_access_ok(code: str | None) -> bool:
+    expected = os.environ.get("DIALBENCH_LIVE_CODE", "")
+    return bool(expected) and bool(code) and hmac.compare_digest(code.encode(), expected.encode())
+
+
+def live_call(q: dict, png: bytes, labels: list, span: float, code: str | None) -> dict:
+    """One genuine Gemini call. Sends only the image and the question text; never the answer or verifier data.
+    Raises PermissionError (blocked) or a provider exception (reported as an error, never replaced by a fallback)."""
+    miss = live_missing()
+    if miss:
+        raise PermissionError("Live Gemini is not configured on this deployment. Set these Vercel environment "
+                              f"variables (server-side): {', '.join(miss)}.")
+    if not live_access_ok(code):
+        raise PermissionError("Live Gemini needs the access code (the value of DIALBENCH_LIVE_CODE). "
+                              "It is not a public service because no global spending cap exists.")
+    cap = int(os.environ.get("DIALBENCH_LIVE_MAX_PER_HOUR", "20"))
+    now = time.time()
+    _GEMINI_CALLS[:] = [c for c in _GEMINI_CALLS if now - c < 3600]
+    if len(_GEMINI_CALLS) >= cap:
+        raise PermissionError(f"Live Gemini hourly limit reached on this instance ({cap} calls). "
+                              "This is a per-instance counter, not a global cap.")
+    _GEMINI_CALLS.append(now)
+    from dialbench.providers import GeminiAdapter  # imported lazily: the key is read only when enabled
+
+    adapter = GeminiAdapter(os.environ["GEMINI_MODEL"], os.environ["GEMINI_API_KEY"])
+    t0 = time.perf_counter()
+    with _LIVE_SLOTS:
+        resp = adapter.call(q["text"], png, 0.0, 8192)
+    latency = round((time.perf_counter() - t0) * 1000)
+    verdict = score(q, q["answer"], resp.text, labels, span)
+    if verdict == "unparseable" and resp.finish_reason == "MAX_TOKENS":
+        verdict = "truncated"
+    return {"model": adapter.model, "mode": "live", "reply": resp.text, "parsed": _parse_for_display(q, labels, resp.text),
+            "verdict": verdict, "truth": q["answer"], "latency_ms": latency, "input_tokens": resp.input_tokens,
+            "output_tokens": resp.output_tokens, "cost_usd": call_cost(resp, DEFAULT_PRICES),
+            "finish_reason": resp.finish_reason, "note": "A live call to the real model."}
+
+
+def evaluate_task(bundle: dict, model: str, replay_index: dict, live_code: str | None = None) -> dict:
     task, sidecar = bundle["task"], bundle["sidecar"]
     q, labels = task["question"], list(task["spec"].labels)
     span = axis_span(sidecar)
     t0 = time.perf_counter()
     if model == "mock":
+        if not mock_enabled():
+            raise PermissionError("The mock model is not available on this deployment (it exists for automated tests only).")
         reply = mock_reply({"seed": task["seed"], "spec": task["spec"].to_dict(), "question": q, "knob": task["knob"]})
         verdict = score(q, q["answer"], reply, labels, span)
         return {"model": "mock", "mode": "simulated", "reply": reply, "parsed": _parse_for_display(q, labels, reply),
@@ -312,7 +371,7 @@ def evaluate_task(bundle: dict, model: str, replay_index: dict) -> dict:
         rec = replay_index.get(task["task_id"])
         if rec is None:
             raise TaskError("This exact task is not in the recorded 750-task benchmark. Use a benchmark seed "
-                            "(shown as 'in benchmark') or the mock model.")
+                            "(shown as 'in benchmark').")
         reply = rec["reply"]
         return {"model": rec["model"], "mode": "replayed", "reply": reply,
                 "parsed": _parse_for_display(q, labels, reply), "verdict": rec["verdict"], "truth": q["answer"],
@@ -320,27 +379,8 @@ def evaluate_task(bundle: dict, model: str, replay_index: dict) -> dict:
                 "cost_usd": call_cost_tokens(rec["input_tokens"], rec["output_tokens"]),
                 "note": "A real Gemini answer recorded during the benchmark run. No new model call was made."}
     if model == "gemini":
-        if not live_gemini_enabled():
-            raise PermissionError("Live Gemini is disabled on this deployment (no global spending limit is configured). "
-                                  "Use the mock model, or the replayed real Gemini answer for benchmark tasks.")
-        now = time.time()
-        _GEMINI_CALLS[:] = [c for c in _GEMINI_CALLS if now - c < 3600]
-        if len(_GEMINI_CALLS) >= 20:
-            raise PermissionError("Live Gemini hourly limit reached on this instance.")
-        _GEMINI_CALLS.append(now)
-        from dialbench.providers import GeminiAdapter  # imported lazily: the key is read only when enabled
-
-        adapter = GeminiAdapter(os.environ["GEMINI_MODEL"], os.environ["GEMINI_API_KEY"])
-        resp = adapter.call(q["text"], bundle["png"], 0.0, 8192)  # only the image and the question are sent
-        verdict = score(q, q["answer"], resp.text, labels, span)
-        if verdict == "unparseable" and resp.finish_reason == "MAX_TOKENS":
-            verdict = "truncated"
-        return {"model": adapter.model, "mode": "live", "reply": resp.text,
-                "parsed": _parse_for_display(q, labels, resp.text), "verdict": verdict, "truth": q["answer"],
-                "latency_ms": round((time.perf_counter() - t0) * 1000), "input_tokens": resp.input_tokens,
-                "output_tokens": resp.output_tokens, "cost_usd": call_cost(resp, DEFAULT_PRICES),
-                "note": "A live call to the real model."}
-    raise TaskError("model must be mock, replay or gemini")
+        return live_call(q, bundle["png"], labels, span, live_code)
+    raise TaskError("model must be replay or gemini")
 
 
 def call_cost_tokens(i: int, o: int) -> float:
@@ -358,10 +398,11 @@ def capabilities() -> dict:
             for k in ALL_KNOBS],
         "question_types": list(QTYPES) + ["ratio (deceptive charts only, automatic)"],
         "models": [
-            {"id": "mock", "mode": "simulated", "available": True},
+            *([{"id": "mock", "mode": "simulated", "available": True}] if mock_enabled() else []),
             {"id": "replay", "mode": "replayed", "available": True,
              "note": "recorded real Gemini answers; only for benchmark seeds"},
-            {"id": "gemini", "mode": "live", "available": live_gemini_enabled()}],
+            {"id": "gemini", "mode": "live", "available": live_gemini_enabled(),
+             "requires_access_code": True, "missing": live_missing()}],
         "limits": {"seed": [0, SEED_MAX], "compare_levels_max": 5},
         "engine_version": ENGINE_VERSION,
     }

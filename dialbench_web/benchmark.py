@@ -32,6 +32,29 @@ def benchmark_ids() -> set:
     return set(replay_index())
 
 
+@lru_cache(maxsize=32)
+def plan(n: int, source: str = "recorded", knobs: tuple = tuple(ORDER), seed0: int = 0) -> list[dict]:
+    """A deterministic list of tasks. `recorded`: round-robin over the (knob, level) cells of the recorded benchmark.
+    `fresh`: new tasks that were never run before, cycling (knob, level) starting at seed0 + i."""
+    if source == "fresh":
+        cells = [(k, lv) for k in knobs for lv in range(len(LEVELS[k]))]
+        return [{"knob": cells[i % len(cells)][0], "level": cells[i % len(cells)][1], "seed": seed0 + i, "qtype": "auto"}
+                for i in range(n)]
+    cells_: dict = {}
+    for t in load()["tasks"]:
+        if t["knob"] in knobs:
+            cells_.setdefault((t["knob"], t["level"]), []).append(t)
+    keys = sorted(cells_, key=lambda k: (ORDER.index(k[0]), k[1]))
+    out, i = [], 0
+    while len(out) < n and keys:
+        for k in keys:
+            if len(out) < n and i < len(cells_[k]):
+                t = cells_[k][i]
+                out.append({"knob": t["knob"], "level": t["level"], "seed": t["base"], "qtype": "auto"})
+        i += 1
+    return out
+
+
 @lru_cache(maxsize=1)
 def summary() -> dict:
     d = load()

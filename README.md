@@ -9,12 +9,25 @@
 </p>
 
 <p align="center">
-  <img alt="tests" src="https://img.shields.io/badge/tests-95%20passed-brightgreen">
+  <img alt="tests" src="https://img.shields.io/badge/tests-124%20passed-brightgreen">
   <img alt="verifier agreement" src="https://img.shields.io/badge/verifier%20agreement-100%25-brightgreen">
   <img alt="mutants killed" src="https://img.shields.io/badge/mutants%20killed-12%2F12-brightgreen">
   <img alt="python" src="https://img.shields.io/badge/python-3.11%2B-blue">
   <img alt="runs offline" src="https://img.shields.io/badge/judge%20run-offline%20in%20Docker-informational">
 </p>
+
+---
+
+## Live prototype
+
+**https://dialbench.vercel.app** is the working website: a single execution console that runs the real Python engine on Vercel, streams the execution trace as it happens, overlays the verifier's pixel measurements on the generated chart, and shows the runtime mathematics. Live Gemini evaluation is built in but stays off until its server-side variables and access code are configured (see [WEB_DEPLOYMENT.md](WEB_DEPLOYMENT.md)); recorded Gemini responses are always labelled RECORDED.
+
+**Docker (judges, no network needed at run time):**
+
+```bash
+docker pull ghcr.io/guten-morgen1302/dialbench:latest
+docker run --rm --network none ghcr.io/guten-morgen1302/dialbench:latest
+```
 
 ---
 
@@ -44,7 +57,7 @@ Everything in the video is real command output from this repository, run offline
 - **Clutter is its one clear weakness**: accuracy falls from 97% to 63-80%, and at two distractor lines the drop is **-33.3 points, significant after Holm correction (p = 0.0078)**.
 - Where the sample is too small to tell, the report says **"not testable at this n"** instead of claiming "no effect".
 
-**Why you can trust it.** 96 tests pass, the verifier agrees with ground truth on **750 of 750** sweep tasks, deliberately broken verifiers are caught (**12 of 12** mutants killed), and every suite **reproduces from seeds** (`repro`).
+**Why you can trust it.** 124 tests pass, the verifier agrees with ground truth on **750 of 750** sweep tasks, deliberately broken verifiers are caught (**12 of 12** mutants killed), and every suite **reproduces from seeds** (`repro`).
 
 | If you have... | Do this |
 |---|---|
@@ -262,7 +275,7 @@ docker build -t dialbench .
 docker run --rm dialbench
 ```
 
-The container runs [`scripts/judge_run.sh`](scripts/judge_run.sh): the 96 tests, then generate, verify and `repro` for the slice, knob and deceptive suites, the mock model, and the report. It ends with `done: /tmp/dialbench_judge/report.html`. To read the report on your machine:
+The container runs [`scripts/judge_run.sh`](scripts/judge_run.sh): the 124 tests, then generate, verify and `repro` for the slice, knob and deceptive suites, the mock model, and the report. It ends with `done: /tmp/dialbench_judge/report.html`. To read the report on your machine:
 
 ```bash
 docker run --rm -v "$PWD/out:/out" -e OUT=/out dialbench   # on Windows Git Bash prefix MSYS_NO_PATHCONV=1
@@ -279,7 +292,7 @@ python -m dialbench verify --out demo_knobs                               # pixe
 python -m dialbench run --model mock --out demo_knobs                     # offline reference curve
 python -m dialbench repro --out demo_knobs                                # regenerate and compare manifest
 python -m dialbench report demo_knobs --out demo_report.html --open       # offline HTML report
-python -m pytest                                                          # 96 tests
+python -m pytest                                                          # 124 tests
 ```
 
 | Command | What it does |
@@ -300,7 +313,7 @@ To run the real model, copy `.env.example` to `.env` and set `GEMINI_API_KEY` an
 
 | Evidence | Result | Where |
 |---|---|---|
-| Tests | **95 passed** | [`validation/pytest_log.txt`](validation/pytest_log.txt) |
+| Tests | **124 passed** | [`validation/pytest_log.txt`](validation/pytest_log.txt) |
 | Verifier agreement and rejection | slice 100% of 191 answered (4.5% dropped as near-ties); knobs 660/660; deceptive 90/90 | [`VALIDATION_EVIDENCE.md`](VALIDATION_EVIDENCE.md) |
 | Fault injection | shifted ticks (both directions, renderer+sidecar or sidecar alone), tampered manifest, malformed images | [`docs/development/testing.md`](docs/development/testing.md) |
 | Mutation testing | **12 of 12** mutants killed (first run killed 9; the 3 survivors exposed real test gaps, now fixed) | [`validation/mutation_results.json`](validation/mutation_results.json) |
@@ -324,7 +337,7 @@ To run the real model, copy `.env.example` to `.env` and set `GEMINI_API_KEY` an
 │   ├── mock.py                    offline reference model (synthetic)
 │   ├── analyze.py, report.py      exact McNemar + Holm, single-file HTML report
 │   └── cli.py, env.py             Typer CLI, .env loader and secret scrubbing
-├── tests/                     96 tests (unit, integration, fault injection)
+├── tests/                     124 tests (unit, integration, fault injection, web API)
 ├── scripts/                   judge_run.sh, mutation_check.py, export_examples.py
 ├── examples/                  report.html, 13 task packages, real-sweep result logs
 ├── validation/                pytest log, mutation results
