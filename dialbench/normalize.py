@@ -7,7 +7,7 @@ import re
 from dialbench.verify import numeric_tolerance, ratio_tolerance
 
 _PLACEHOLDER = re.compile(r"<[^>]*>")
-_RANGE = re.compile(r"\d\s*[-–]\s*\d")
+_RANGE = re.compile(r"\d\s*(?:[-–—]|\b(?:to|or|and)\b)\s*\d", re.IGNORECASE)  # "40-45", "2 to 3", "2 or 3"
 
 
 def parse_answer(text: str) -> str | None:

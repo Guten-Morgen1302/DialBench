@@ -44,7 +44,7 @@ Everything in the video is real command output from this repository, run offline
 - **Clutter is its one clear weakness**: accuracy falls from 97% to 63-80%, and at two distractor lines the drop is **-33.3 points, significant after Holm correction (p = 0.0078)**.
 - Where the sample is too small to tell, the report says **"not testable at this n"** instead of claiming "no effect".
 
-**Why you can trust it.** 95 tests pass, the verifier agrees with ground truth on **750 of 750** sweep tasks, deliberately broken verifiers are caught (**12 of 12** mutants killed), and every suite **reproduces from seeds** (`repro`).
+**Why you can trust it.** 96 tests pass, the verifier agrees with ground truth on **750 of 750** sweep tasks, deliberately broken verifiers are caught (**12 of 12** mutants killed), and every suite **reproduces from seeds** (`repro`).
 
 | If you have... | Do this |
 |---|---|
@@ -262,7 +262,7 @@ docker build -t dialbench .
 docker run --rm dialbench
 ```
 
-The container runs [`scripts/judge_run.sh`](scripts/judge_run.sh): the 95 tests, then generate, verify and `repro` for the slice, knob and deceptive suites, the mock model, and the report. It ends with `done: /tmp/dialbench_judge/report.html`. To read the report on your machine:
+The container runs [`scripts/judge_run.sh`](scripts/judge_run.sh): the 96 tests, then generate, verify and `repro` for the slice, knob and deceptive suites, the mock model, and the report. It ends with `done: /tmp/dialbench_judge/report.html`. To read the report on your machine:
 
 ```bash
 docker run --rm -v "$PWD/out:/out" -e OUT=/out dialbench   # on Windows Git Bash prefix MSYS_NO_PATHCONV=1
@@ -279,7 +279,7 @@ python -m dialbench verify --out demo_knobs                               # pixe
 python -m dialbench run --model mock --out demo_knobs                     # offline reference curve
 python -m dialbench repro --out demo_knobs                                # regenerate and compare manifest
 python -m dialbench report demo_knobs --out demo_report.html --open       # offline HTML report
-python -m pytest                                                          # 95 tests
+python -m pytest                                                          # 96 tests
 ```
 
 | Command | What it does |
@@ -324,7 +324,7 @@ To run the real model, copy `.env.example` to `.env` and set `GEMINI_API_KEY` an
 │   ├── mock.py                    offline reference model (synthetic)
 │   ├── analyze.py, report.py      exact McNemar + Holm, single-file HTML report
 │   └── cli.py, env.py             Typer CLI, .env loader and secret scrubbing
-├── tests/                     95 tests (unit, integration, fault injection)
+├── tests/                     96 tests (unit, integration, fault injection)
 ├── scripts/                   judge_run.sh, mutation_check.py, export_examples.py
 ├── examples/                  report.html, 13 task packages, real-sweep result logs
 ├── validation/                pytest log, mutation results

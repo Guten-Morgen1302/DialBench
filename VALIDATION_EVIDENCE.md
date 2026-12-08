@@ -6,7 +6,7 @@ Reproduce offline in Docker with `docker build -t dialbench . && docker run --rm
 
 ## 1. Tests
 
-**95 tests, 95 passed** (`python -m pytest -v`, 192 s, log in `validation/pytest_log.txt`).
+**96 tests, 96 passed** (`python -m pytest -v`, 192 s, log in `validation/pytest_log.txt`).
 
 | File | Covers |
 |---|---|

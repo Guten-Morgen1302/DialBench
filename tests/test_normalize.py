@@ -38,3 +38,11 @@ def test_scoring_verdicts():
     assert score(q_lab, "Apple", "ANSWER: apple", LABELS, 100) == "correct"
     assert score(q_lab, "Apple", "ANSWER: Q1", LABELS, 100) == "wrong"
     assert score(q_lab, "Apple", "I do not know", LABELS, 100) == "unparseable"
+
+
+def test_word_ranges_are_unparseable_like_dashed_ranges():
+    from dialbench.normalize import parse_number
+
+    for text in ("2 to 3", "2 or 3", "between 2 and 3", "40-45", "95–105", "2 TO 3"):
+        assert parse_number(text) is None, text
+    assert parse_number("120 kg") == 120 and parse_number("1,200") == 1200 and parse_number("about 2.5") == 2.5
