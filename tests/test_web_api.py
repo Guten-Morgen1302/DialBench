@@ -265,3 +265,11 @@ def test_math_payload_uses_real_verifier_constants_and_measurements():
     for b in v["bars"]:  # recovered = v0 + (y0 - top) * k, from measured rows, not from the ground truth
         assert b["recovered"] == pytest.approx(cal["v0"] + (cal["y0"] - b["top"]) * cal["scale"], abs=0.006)
         assert b["height_px"] == b["bottom"] + 1 - b["top"]
+
+
+def test_live_open_when_no_access_code_configured(monkeypatch):
+    _live_env(monkeypatch)
+    monkeypatch.delenv("DIALBENCH_LIVE_CODE")
+    assert service.live_gemini_enabled() and service.live_access_ok(None)
+    m = {x["id"]: x for x in c.get("/api/capabilities").json()["models"]}
+    assert m["gemini"]["available"] and m["gemini"]["requires_access_code"] is False

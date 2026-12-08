@@ -113,7 +113,7 @@ function Drawers({ wb, drawer, close }: { wb: ReturnType<typeof useWorkbench>; d
               <option value="replay">Recorded (historical Gemini responses, not live)</option>
               <option value="none">Verify only (no model)</option>
             </select>
-            {cfg.model === "gemini" && (
+            {cfg.model === "gemini" && caps?.models.find((m) => m.id === "gemini")?.requires_access_code && (
               <>
                 <label htmlFor="lc">Live access code</label>
                 <input id="lc" type="password" autoComplete="off" value={wb.liveCode} onChange={(e) => wb.setLiveCode(e.target.value)} placeholder="value of DIALBENCH_LIVE_CODE (kept in memory only)" />

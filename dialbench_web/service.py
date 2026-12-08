@@ -305,7 +305,7 @@ def live_missing() -> list[str]:
     miss = []
     if os.environ.get("DIALBENCH_LIVE_GEMINI") != "1":
         miss.append("DIALBENCH_LIVE_GEMINI=1")
-    for k in ("GEMINI_API_KEY", "GEMINI_MODEL", "DIALBENCH_LIVE_CODE"):
+    for k in ("GEMINI_API_KEY", "GEMINI_MODEL"):
         if not os.environ.get(k):
             miss.append(k)
     return miss
@@ -317,7 +317,9 @@ def live_gemini_enabled() -> bool:
 
 def live_access_ok(code: str | None) -> bool:
     expected = os.environ.get("DIALBENCH_LIVE_CODE", "")
-    return bool(expected) and bool(code) and hmac.compare_digest(code.encode(), expected.encode())
+    if not expected:  # no access code configured: live is open (still limited by the per-instance hourly cap)
+        return True
+    return bool(code) and hmac.compare_digest(code.encode(), expected.encode())
 
 
 def live_call(q: dict, png: bytes, labels: list, span: float, code: str | None) -> dict:
@@ -329,7 +331,7 @@ def live_call(q: dict, png: bytes, labels: list, span: float, code: str | None) 
                               f"variables (server-side): {', '.join(miss)}.")
     if not live_access_ok(code):
         raise PermissionError("Live Gemini needs the access code (the value of DIALBENCH_LIVE_CODE). "
-                              "It is not a public service because no global spending cap exists.")
+                              "Ask the owner for it.")
     cap = int(os.environ.get("DIALBENCH_LIVE_MAX_PER_HOUR", "20"))
     now = time.time()
     _GEMINI_CALLS[:] = [c for c in _GEMINI_CALLS if now - c < 3600]
@@ -402,7 +404,7 @@ def capabilities() -> dict:
             {"id": "replay", "mode": "replayed", "available": True,
              "note": "recorded real Gemini answers; only for benchmark seeds"},
             {"id": "gemini", "mode": "live", "available": live_gemini_enabled(),
-             "requires_access_code": True, "missing": live_missing()}],
+             "requires_access_code": bool(os.environ.get("DIALBENCH_LIVE_CODE")), "missing": live_missing()}],
         "limits": {"seed": [0, SEED_MAX], "compare_levels_max": 5},
         "engine_version": ENGINE_VERSION,
     }
