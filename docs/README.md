@@ -28,7 +28,7 @@ flowchart LR
 | [Development](development/README.md) | [Setup](development/setup.md) | Setup, testing and mutation testing, contributing |
 | [Frontend](frontend/README.md) | [The HTML report](frontend/report.md) | Offline report, CLI output design |
 | [Operations](operations/README.md) | [Runbook](operations/runbook.md) | Runbook, cost and limits, reproducibility, security |
-| [Presentation](presentation/README.md) | | Placeholder for the slide deck |
+| [Presentation](presentation/README.md) | | The submitted slide deck (PDF) |
 | [Documentation audit](DOCUMENTATION_AUDIT.md) | | What was verified against the code and what is still open |
 
 ## Conventions used in these docs

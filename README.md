@@ -255,14 +255,15 @@ Report anatomy and how it is built: [`docs/frontend/report.md`](docs/frontend/re
 
 ## Presentation
 
-> **Slide deck: placeholder.** Add the PowerPoint here once it is ready (see [`docs/presentation/README.md`](docs/presentation/README.md)).
-
-<p align="center">
-  <img src="docs/assets/presentation-placeholder.png" alt="Presentation deck placeholder" width="640">
-</p>
+**Slide deck:** [`ConsoleLog_DialBench_Deck.pdf`](docs/presentation/ConsoleLog_DialBench_Deck.pdf) (14 slides: the problem, the difficulty dial, the pixel verifier, results and honest statistics, reproducibility, limits and team).
 
 | | |
 |---|---|
+| Slides (PDF) | [`docs/presentation/ConsoleLog_DialBench_Deck.pdf`](docs/presentation/ConsoleLog_DialBench_Deck.pdf) |
+| Live demo | https://dialbench.vercel.app |
+| Source code | https://github.com/Guten-Morgen1302/DialBench |
+
+---|---|
 | PPT file | `docs/presentation/DialBench_Deck.pptx` &nbsp;*(to be added)* |
 | Slides (PDF / link) | *(to be added)* |
 
@@ -408,8 +409,11 @@ Start at [`docs/README.md`](docs/README.md). Every section has diagrams where th
 
 **Team ConsoleLog**
 
-| Name | Role | Links |
-|---|---|---|
-| *(add)* | *(add)* | *(add)* |
+| Name | Role |
+|---|---|
+| **Harsh Patil** | **Team Lead, Lead Engineer and System Architect.** Designed DialBench end to end: the seeded task engine and difficulty dial, the independent pixel verifier, the statistics, the Vercel web platform (live execution console, real-time trace, live Gemini, PDF reports) and the Docker/GHCR release. |
+| Aayush Kolte | Model Evaluation and Benchmark Analysis |
+| Akshat Patil | Testing, Validation and Quality Assurance |
+| Deep Mehta | Documentation, Presentation and Demo |
 
 License: MIT (declared in [`pyproject.toml`](pyproject.toml)).
