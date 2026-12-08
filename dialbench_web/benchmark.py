@@ -1,0 +1,71 @@
+"""Historical benchmark results, derived at request time from dialbench_web/data/benchmark.json."""
+
+from __future__ import annotations
+
+import json
+from functools import lru_cache
+from pathlib import Path
+
+from dialbench.analyze import analyze_model, first_significant_drop, headline
+from dialbench.knobs import LEVELS
+from dialbench.questions import question_for_verifier  # noqa: F401  (kept for parity with the engine imports)
+
+from dialbench_web import service
+
+DATA = Path(__file__).parent / "data" / "benchmark.json"
+ORDER = ["category_count", "value_gap", "color_similarity", "clutter", "axis_mode", "deception"]
+
+
+@lru_cache(maxsize=1)
+def load() -> dict:
+    return json.loads(DATA.read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=1)
+def replay_index() -> dict:
+    d = load()
+    return {t["task_id"]: {"reply": t["reply"], "verdict": t["verdict"], "model": d["model"],
+                           "input_tokens": t["input_tokens"], "output_tokens": t["output_tokens"]} for t in d["tasks"]}
+
+
+def benchmark_ids() -> set:
+    return set(replay_index())
+
+
+@lru_cache(maxsize=1)
+def summary() -> dict:
+    d = load()
+    verdicts = {(t["knob"], t["level"], t["base"]): {"verdict": t["verdict"], "reply": t["reply"]} for t in d["tasks"]}
+    cells = analyze_model(verdicts)
+    out_cells = []
+    for (knob, lv), c in sorted(cells.items(), key=lambda kv: (ORDER.index(kv[0][0]), kv[0][1])):
+        out_cells.append({**c, "level_label": service.level_label(knob, lv), "value": LEVELS[knob][lv]})
+    scored = [t for t in d["tasks"] if t["verdict"] in ("correct", "wrong")]
+    correct = sum(t["verdict"] == "correct" for t in scored)
+    per_knob = {}
+    for knob in ORDER:
+        ks = [t for t in scored if t["knob"] == knob]
+        per_knob[knob] = {"scored": len(ks), "correct": sum(t["verdict"] == "correct" for t in ks),
+                          "first_significant_drop": first_significant_drop(cells, knob)}
+    failures = []
+    for t in d["tasks"]:
+        if t["verdict"] == "wrong" and len(failures) < 40:
+            task = service.make_full_task(t["knob"], t["level"], t["base"])
+            failures.append({"knob": t["knob"], "level": t["level"], "level_label": service.level_label(t["knob"], t["level"]),
+                             "seed": t["base"], "question": service.display_question(task["question"]),
+                             "truth": task["question"]["answer"], "reply": t["reply"][-400:]})
+    in_tok = sum(t["input_tokens"] for t in d["tasks"])
+    out_tok = sum(t["output_tokens"] for t in d["tasks"])
+    p = d["prices_per_mtok"]
+    return {
+        "kind": "historical", "model": d["model"], "temperature": d["temperature"], "max_tokens": d["max_tokens"],
+        "tasks": len(d["tasks"]), "scored": len(scored), "correct": correct, "wrong": len(scored) - correct,
+        "unscored": len(d["tasks"]) - len(scored), "accuracy": correct / len(scored) if scored else None,
+        "per_knob": per_knob, "cells": out_cells, "headline": headline(d["model"], cells),
+        "failures": failures, "manifests": d["manifests"], "evidence": d["evidence"],
+        "tokens": {"input": in_tok, "output": out_tok},
+        "estimated_cost_usd": (in_tok * p["input"] + out_tok * p["output"]) / 1e6,
+        "cost_note": "Estimated from token counts at owner-supplied prices ($0.75 / $3.75 per million tokens through 2026-12-31).",
+        "method": "Exact McNemar test per knob level against level 0 on the same chart, Holm-corrected; cells with fewer "
+                  "than 6 discordant pairs are 'not testable at this n'.",
+    }

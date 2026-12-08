@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "app.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{tests/**,docs/**,examples/**,scripts/**,validation/**,web/**,node_modules/**,out_*/**,dialbench_out/**,public/**,*.md,*.log,Dockerfile}"
+    }
+  }
+}

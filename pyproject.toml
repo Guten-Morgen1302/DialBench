@@ -9,7 +9,7 @@ description = "DialBench: a Visual Task Factory with a difficulty dial"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
-dependencies = ["httpx", "matplotlib", "numpy", "pillow", "typer"]
+dependencies = ["fastapi", "httpx", "matplotlib", "numpy", "pillow", "typer"]
 
 [project.optional-dependencies]
 dev = ["pytest"]
@@ -18,7 +18,10 @@ dev = ["pytest"]
 dialbench = "dialbench.cli:app"
 
 [tool.setuptools]
-packages = ["dialbench"]
+packages = ["dialbench", "dialbench_web"]
+
+[tool.setuptools.package-data]
+dialbench_web = ["data/*.json", "build_info.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
