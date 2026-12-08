@@ -339,7 +339,7 @@ export function ResultsTable({ view, sel, onSel }: { view: View; sel: number | n
 // ---------------------------------------------------------------- status, timeline, summary
 function ModeBadge({ mode }: { mode: string | null | undefined }) {
   const m = mode ?? "";
-  const label = m === "mock" || m === "simulated" ? "SIMULATED" : m === "replay" || m === "replayed" ? "RECORDED" : m === "human" ? "HUMAN" : m === "gemini" || m === "live" ? "LIVE" : "—";
+  const label = m === "replay" || m === "replayed" ? "RECORDED" : m === "human" ? "HUMAN" : m === "gemini" || m === "live" ? "LIVE" : m === "none" ? "VERIFY-ONLY" : "—";
   return <span className={`mode ${label.toLowerCase()}`}>{label}</span>;
 }
 
@@ -356,6 +356,9 @@ export function StatusPanel({ view, elapsed, running }: { view: View; elapsed: n
         <dt>Eval mode</dt><dd><ModeBadge mode={view.mode} /></dd>
         <dt>Model response</dt><dd>{s?.reply ? "received" : view.stages.MODEL.status === "skipped" ? "none (skipped)" : view.stages.MODEL.status === "pending" ? "—" : "pending"}</dd>
         <dt>Verdict</dt><dd>{s?.verdict ? <span className={`tag ${s.verdict === "correct" ? "ok" : "bad"}`}>{s.verdict.toUpperCase()}</span> : "—"}</dd>
+        {s?.live && (<><dt>API latency</dt><dd>{s.live.latency_ms != null ? secs(s.live.latency_ms) : "—"}</dd>
+          <dt>Tokens in/out</dt><dd>{s.live.input_tokens}/{s.live.output_tokens}</dd>
+          <dt>Est. cost</dt><dd>{s.live.cost_usd != null ? `$${s.live.cost_usd.toFixed(5)}` : "—"}</dd></>)}
         <dt>Task ID</dt><dd className="mono">{view.chart?.task_id ?? "—"}</dd>
         <dt>Repro hash</dt><dd className="mono">{s ? `${s.spec_hash.slice(0, 8)}·${s.png_sha256.slice(0, 8)}` : "—"}</dd>
       </dl>
@@ -391,9 +394,10 @@ export function SummaryPanel({ view, events, bench, runMode }: { view: View; eve
     <Panel title="Summary" icon={<FileText size={16} />} className="summary" right={<span className="c-y small">{view.current ? "(Running)" : view.awaiting ? "(Awaiting answer)" : view.done ? "(Complete)" : ""}</span>}>
       {runMode === "benchmark" && bench.n > 0 && (
         <div className="benchbox">
-          <b>Benchmark</b> {bench.done}/{bench.n} tasks · accepted {bench.accepted} · rejected {bench.rejected} · correct {bench.correct} · incorrect {bench.wrong}
-          {bench.unscored > 0 && <> · unscored {bench.unscored}</>} · running accuracy <b className="c-y">{bench.correct + bench.wrong ? `${fmt((bench.correct / (bench.correct + bench.wrong)) * 100, 1)}%` : "—"}</b>
-          <span className="c-mute"> · {bench.model === "mock" ? "SIMULATED" : "RECORDED Gemini"} · {secs(bench.elapsedMs)}</span>
+          <b>Benchmark</b> {bench.done}/{bench.n} tasks · accepted {bench.accepted} · rejected {bench.rejected} · failed {bench.failed} · API errors {bench.apiErrors}
+          <br />evaluated {bench.correct + bench.wrong}: correct {bench.correct} · incorrect {bench.wrong}{bench.unscored > 0 && <> · not evaluated {bench.unscored}</>}
+          · accuracy of evaluated <b className="c-y">{bench.correct + bench.wrong ? `${fmt((bench.correct / (bench.correct + bench.wrong)) * 100, 1)}% (${bench.correct}/${bench.correct + bench.wrong})` : "—"}</b>
+          <span className="c-mute"> · {bench.model === "gemini" ? "LIVE Gemini" : bench.model === "replay" ? "RECORDED Gemini" : "VERIFY-ONLY"}{bench.costUsd > 0 ? ` · est. $${bench.costUsd.toFixed(4)}` : ""} · {secs(bench.elapsedMs)}</span>
         </div>
       )}
       {view.chart && <div className="sl"><span className="c-mute">Task:</span> {s?.knob ?? ""} {s ? `L${s.level} (${s.level_label})` : view.chart.level_label} <span className="c-mute"> | Type:</span> {view.chart.qtype}</div>}
@@ -402,6 +406,7 @@ export function SummaryPanel({ view, events, bench, runMode }: { view: View; eve
         <span className="c-mute"> | Ground truth:</span> {s ? String(s.ground_truth) : view.hiddenTruth ? "hidden" : "—"}
         <span className="c-mute"> | Pixel answer:</span> {s ? String(s.pixel_answer) : "—"}
         {s?.verdict && <span className={`tag ${s.verdict === "correct" ? "ok" : "bad"}`}> {s.verdict.toUpperCase()}</span>}</div>
+      {s?.reply && <details className="sl"><summary>Raw model response ({s.model?.mode})</summary><pre className="rawreply">{s.reply}</pre></details>}
       <div className="row"><button className="btn" disabled={!s} onClick={rep}><Download size={13} /> Download report</button></div>
     </Panel>
   );

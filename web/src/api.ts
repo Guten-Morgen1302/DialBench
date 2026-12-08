@@ -3,7 +3,7 @@ export type Dimension = {
   id: string; name: string; description: string; levels: Level[]; question_types: string[];
   appearance_only: boolean; benchmark_seeds: number[];
 };
-export type Model = { id: string; mode: string; available: boolean; note?: string };
+export type Model = { id: string; mode: string; available: boolean; note?: string; missing?: string[]; requires_access_code?: boolean };
 export type Capabilities = { difficulty_dimensions: Dimension[]; models: Model[]; limits: { seed: number[] }; engine_version: string };
 export type Health = { status: string; version: string; commit: string; runtime: string; engine: string; models: string[] };
 
@@ -23,6 +23,7 @@ export type Summary = {
   spec_hash: string; png_sha256: string; ground_truth: string | number; pixel_answer: string | number;
   verification_status: string; verification_agrees: boolean | null; model: { model: string; mode: string } | null;
   reply: string | null; parsed: string | number | null; verdict: string | null; bars_detected: number; total_ms: number;
+  live: { latency_ms: number | null; input_tokens: number | null; output_tokens: number | null; cost_usd: number | null; finish_reason: string | null } | null;
 };
 export type RunParams = { seed: number; knob: string; level: number; qtype: string; mode: string; phase?: string; answer?: string };
 
@@ -41,9 +42,9 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
 }
 
 /** Streams NDJSON events as the server produces them. Resolves when the stream ends. */
-export async function streamRun(p: RunParams, onEvent: (e: Ev) => void, signal: AbortSignal): Promise<void> {
+export async function streamRun(p: RunParams, onEvent: (e: Ev) => void, signal: AbortSignal, liveCode?: string): Promise<void> {
   const r = await fetch("/api/execute/stream", {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p), signal,
+    method: "POST", headers: { "Content-Type": "application/json", ...(liveCode ? { "X-DialBench-Live-Code": liveCode } : {}) }, body: JSON.stringify(p), signal,
   });
   if (!r.ok || !r.body) {
     const j = await r.json().catch(() => ({}));
@@ -83,5 +84,6 @@ export const api = {
   health: () => call<Health>("/health"),
   capabilities: () => call<Capabilities>("/api/capabilities"),
   results: () => call<Results>("/api/benchmark/results"),
-  plan: (n: number) => call<{ tasks: PlanTask[] }>(`/api/benchmark/plan?n=${n}`),
+  plan: (n: number, source: string, knobs: string, seed: number) =>
+    call<{ tasks: PlanTask[] }>(`/api/benchmark/plan?n=${n}&source=${source}&knobs=${encodeURIComponent(knobs)}&seed=${seed}`),
 };

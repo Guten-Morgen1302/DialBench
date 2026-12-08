@@ -4,21 +4,36 @@ Public site: https://dialbench.vercel.app
 
 ## Architecture
 - `app.py` exposes the FastAPI app from `dialbench_web/api.py` (one Vercel Python Function).
-- `dialbench_web/service.py` only wraps the existing engine (`dialbench.knobs`, `render`, `verify`, `normalize`, `mock`, `analyze`). No algorithm is reimplemented.
-- State is stateless: a task is rebuilt from an HMAC-signed token holding `(knob, level, seed, qtype)`. The token never contains the answer.
-- `public/` is the built Vite + React + TypeScript frontend (source in `web/`), served by the Vercel CDN. Rebuild with `cd web && npm ci && npm run build`.
+- `dialbench_web/service.py` and `dialbench_web/trace.py` call the existing engine (`dialbench.knobs`, `render`, `verify`, `normalize`, `analyze`). No algorithm is reimplemented; the trace reports the engine's own return values and measured wall-clock durations.
+- Stateless: a task is rebuilt from an HMAC-signed token holding `(knob, level, seed, qtype)`. The token never contains the answer.
+- `public/` is the built Vite + React + TypeScript frontend (source in `web/`), served by the Vercel CDN. Rebuild: `cd web && npm ci && npm run build`.
 - `dialbench_web/data/benchmark.json` is the recorded 750-task Gemini run, built by `python scripts/build_web_data.py out_knobs out_d`.
 
-## Model modes
+## Streaming
+`POST /api/execute/stream` returns NDJSON (`application/x-ndjson`): one event per line (`start`, `log`, `stage`, `artifact`, `done`) with run id, sequence, wall-clock timestamp, module, function, inputs, outputs, duration and status. Incremental delivery was measured on the deployed site (events produced before the render finished arrive before the chart event). Deep Inspection replays a stored trace and is labelled PLAYBACK.
+
+## Evaluation modes
 | mode | what it is |
 |---|---|
-| mock | built-in simulation, always labelled SIMULATED |
-| replay | the real recorded Gemini answer, only for the 750 benchmark tasks |
-| gemini (live) | **disabled**. Needs `DIALBENCH_LIVE_GEMINI=1` plus server-side key/model env vars, and no global spend cap exists, so it is off |
+| human | you answer; the ground truth and verifier measurements are withheld until you reveal |
+| gemini (live) | a real Gemini call for each *verified* task; sends only the image and question text |
+| replay | recorded historical Gemini responses for the 750 benchmark tasks (never a substitute for live inference) |
+| none | engine and verifier only, no model |
 
-## Environment variables (Vercel, server-side only)
-- `DIALBENCH_SECRET`: signs task tokens (set in Production).
-- No Gemini key is configured on Vercel.
+The mock model exists for automated tests only (`DIALBENCH_ENABLE_MOCK=1`); it is not offered on the public site.
+
+## Enabling live Gemini (owner action; not enabled)
+Set these **server-side** Vercel environment variables (Production), never in frontend code or git:
+
+| variable | purpose |
+|---|---|
+| `DIALBENCH_LIVE_GEMINI` | set to `1` to allow live calls |
+| `GEMINI_API_KEY` | the provider key |
+| `GEMINI_MODEL` | model id to call |
+| `DIALBENCH_LIVE_CODE` | access code visitors must enter (sent as `X-DialBench-Live-Code`) |
+| `DIALBENCH_LIVE_MAX_PER_HOUR` | optional per-instance cap (default 20) |
+
+Controls: access code, a per-instance hourly cap, at most two simultaneous provider calls per instance, one call per request, a cost estimate and confirmation before live benchmarks, and the run stops on the first blocked or failed provider call. **These are not a global spending cap**: Vercel Functions have no shared storage here, so also set a budget/quota on the Google API key. Until the four variables exist, live runs report exactly which are missing.
 
 ## Deploy / rollback
 ```
@@ -32,3 +47,6 @@ vercel rollback <deployment-url>    # roll production back
 pip install -e ".[dev]"
 python -m uvicorn app:app --port 8000   # serves API and public/
 ```
+
+## CLI parity check
+`python scripts/compare_cli_web.py out_knobs out_d [--url https://dialbench.vercel.app]` replays CLI-generated configurations through the website backend and compares task ids, specifications, questions, ground truth, recovered pixel values, verification decisions and scoring. PNG bytes may differ across platforms and are reported separately.

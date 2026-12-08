@@ -86,20 +86,44 @@ function Drawers({ wb, drawer, close }: { wb: ReturnType<typeof useWorkbench>; d
             )}
             {tab === "benchmark" && (
               <>
-                <label htmlFor="n">Number of tasks (stratified over every dimension and level)</label>
+                <label htmlFor="n">Number of tasks</label>
                 <select id="n" value={cfg.n} onChange={(e) => setCfg({ ...cfg, n: Number(e.target.value) })}>{[10, 25, 50, 100].map((n) => <option key={n}>{n}</option>)}</select>
-                <p className="c-mute small">Tasks come from the recorded 750-task benchmark, executed one bounded request at a time so each fits the serverless limit.</p>
+                <label htmlFor="bk">Difficulty dimensions</label>
+                <select id="bk" value={cfg.bKnob} onChange={(e) => setCfg({ ...cfg, bKnob: e.target.value })}>
+                  <option value="all">All six dimensions, every level</option>
+                  {caps?.difficulty_dimensions.map((d) => <option key={d.id} value={d.id}>{d.name} only</option>)}</select>
+                {cfg.model !== "replay" && (
+                  <>
+                    <label htmlFor="src">Tasks</label>
+                    <select id="src" value={cfg.source} onChange={(e) => setCfg({ ...cfg, source: e.target.value })}>
+                      <option value="fresh">Fresh tasks generated now (seeds from the field below)</option>
+                      <option value="recorded">Tasks from the recorded benchmark</option>
+                    </select>
+                    {cfg.source === "fresh" && (<><label htmlFor="s0">First seed</label>
+                      <input id="s0" type="number" min={0} max={9000000} value={cfg.seed0} onChange={(e) => setCfg({ ...cfg, seed0: Math.max(0, Math.min(9000000, Number(e.target.value) || 0)) })} /></>)}
+                  </>
+                )}
+                <p className="c-mute small">Each task is its own bounded request, so every one fits the serverless time limit. Rejected tasks, failed tasks and API errors are counted separately; accuracy uses only evaluated tasks.</p>
               </>
             )}
             <label htmlFor="model">Evaluation mode</label>
             <select id="model" value={cfg.model} onChange={(e) => setCfg({ ...cfg, model: e.target.value })}>
               {tab === "quick" && <option value="human">Human: you answer</option>}
-              <option value="mock">Simulated: built-in mock model</option>
-              <option value="replay">Recorded: real Gemini answers from the benchmark</option>
-              <option value="gemini" disabled>Live Gemini: disabled{live ? "" : " (no global spend cap)"}</option>
+              <option value="gemini" disabled={!live}>Live Gemini{live ? "" : ": blocked (not configured)"}</option>
+              <option value="replay">Recorded (historical Gemini responses, not live)</option>
+              <option value="none">Verify only (no model)</option>
             </select>
+            {cfg.model === "gemini" && (
+              <>
+                <label htmlFor="lc">Live access code</label>
+                <input id="lc" type="password" autoComplete="off" value={wb.liveCode} onChange={(e) => wb.setLiveCode(e.target.value)} placeholder="value of DIALBENCH_LIVE_CODE (kept in memory only)" />
+              </>
+            )}
+            {!live && (
+              <p className="c-warn small">Live Gemini is blocked. To enable it the owner must set these server-side Vercel variables: {(caps?.models.find((m) => m.id === "gemini")?.missing ?? []).join(", ") || "n/a"}. No global spending cap can be enforced on Vercel without storage, so live use needs the access code plus a budget cap on the Google API key.</p>
+            )}
             <div className="row gap">
-              <button className="btn primary" disabled={wb.running || (tab === "quick" && cfg.model === "gemini")} onClick={() => { close(); tab === "quick" ? wb.execute() : wb.runBenchmark(); }}>
+              <button className="btn primary" disabled={wb.running || (cfg.model === "gemini" && !live)} onClick={() => { close(); tab === "quick" ? wb.execute() : wb.runBenchmark(); }}>
                 <Play size={14} />Execute Pipeline</button>
               <button className="btn" onClick={() => { wb.reset(); }}><RotateCcw size={13} />Reset</button>
             </div>
@@ -127,7 +151,7 @@ function Drawers({ wb, drawer, close }: { wb: ReturnType<typeof useWorkbench>; d
             <h4>What you are looking at</h4>
             <p>Each execution generates a chart from a seed, fixes the ground truth before any pixel exists, renders it, then re-derives the answer from the pixels with an independent verifier (<b>metadata-assisted independent pixel verification</b>).</p>
             <h4>Evaluation modes</h4>
-            <p><b>HUMAN</b> you answer; ground truth stays hidden until you reveal. <b>SIMULATED</b> the built-in mock model. <b>RECORDED</b> historical Gemini responses from the stored benchmark (never fresh inference). <b>LIVE</b> real Gemini, disabled here because no global spending cap exists.</p>
+            <p><b>HUMAN</b> you answer; ground truth stays hidden until you reveal. <b>LIVE</b> a real Gemini call for each verified task (needs server-side configuration and an access code). <b>RECORDED</b> historical Gemini responses from the stored 750-task benchmark; this is playback, never a substitute for live inference. <b>VERIFY-ONLY</b> runs the real engine and verifier without any model.</p>
             <h4>Streaming</h4>
             <p>Events come from <code>POST /api/execute/stream</code> (NDJSON) as the engine runs. Deep Inspection replays a completed trace at a readable pace; it is playback, not live execution.</p>
             <h4>Run it yourself</h4>
@@ -178,7 +202,7 @@ function App() {
   }, [caps]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const dim = caps?.difficulty_dimensions.find((d) => d.id === cfg.knob);
-  const modeLabel = runMode === "inspect" ? "PLAYBACK" : view.mode === "mock" ? "SIMULATED" : view.mode === "replay" ? "RECORDED" : view.mode === "human" ? "HUMAN" : "—";
+  const modeLabel = runMode === "inspect" ? "PLAYBACK" : view.mode === "gemini" ? "LIVE" : view.mode === "replay" ? "RECORDED" : view.mode === "human" ? "HUMAN" : view.mode === "none" ? "VERIFY-ONLY" : "—";
   const stageDetail = selStage ? view.logs.filter((l) => l.stage === selStage) : [];
   const logs = runMode === "inspect" ? view.logs : wb.logBuf;
 
@@ -246,11 +270,13 @@ function App() {
         <div className="row4"><Timeline view={view} selected={selStage} onSelect={(s) => setSelStage(selStage === s ? null : s)} elapsed={wb.elapsed} /><SummaryPanel view={view} events={wb.shown} bench={bench} runMode={runMode} /></div>
 
         <footer className="foot">
-          <span><Info size={14} /> Execution time varies with visual complexity and the selected evaluation mode. Live AI inference and extended benchmark sweeps may require additional processing time.</span>
+          <span><Info size={14} /> {runMode !== "inspect" && view.mode === "gemini" && view.summary?.live
+            ? "All visual tasks, pixel measurements, mathematical calculations and model evaluations are executed in real time. Processing duration varies with benchmark size, task complexity and AI model response time."
+            : "Chart generation, pixel measurement and verification run in real time on the server. " + (runMode === "inspect" ? "You are viewing playback of a completed trace." : view.mode === "replay" ? "Model answers shown here are RECORDED historical responses, not live inference." : view.mode === "none" ? "No model was asked in this run." : "Execution time varies with visual complexity and the evaluation mode.")}</span>
           <span className="legend">
             <span><b className="mode live">LIVE</b> real model inference{wb.caps?.models.find((m) => m.id === "gemini")?.available ? "" : " (disabled)"}</span>
             <span><b className="mode recorded">RECORDED</b> historical model responses</span>
-            <span><b className="mode simulated">SIMULATED</b> mock model evaluation</span>
+            <span><b className="mode human">VERIFY-ONLY</b> engine and verifier, no model</span>
           </span>
           <span className="c-mute small">Verification: metadata-assisted independent pixel verification. Docker: ghcr.io/guten-morgen1302/dialbench:latest</span>
         </footer>

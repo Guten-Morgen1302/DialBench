@@ -102,8 +102,9 @@ def execute(p: dict, benchmark_ids: set, replay_index: dict):
 
 
 def _execute(p: dict, benchmark_ids: set, replay_index: dict):
-    """p: knob, level, seed, qtype, mode (human|mock|replay|gemini), phase (full|challenge|reveal), token, answer."""
-    mode, phase = p.get("mode", "mock"), p.get("phase", "full")
+    """p: knob, level, seed, qtype, mode (human|replay|gemini|none; mock only when tests enable it),
+    phase (full|challenge|reveal), answer, live_code."""
+    mode, phase = p.get("mode", "replay"), p.get("phase", "full")
     knob, level, seed, qtype = p["knob"], p["level"], p["seed"], p.get("qtype", "auto")
     hidden = mode == "human" and phase == "challenge"
     T = Tracer(hidden)
@@ -283,7 +284,9 @@ def _execute(p: dict, benchmark_ids: set, replay_index: dict):
                     "truth": truth, "pixel_answer": res.answer, "tolerance": tol, "axis_span": span, "calibration": calib,
                     "gate_px": gate_px, "margin_px": res.margin_px, "bars": bars_out, "qtype": q["qtype"],
                     "question": {k: qv.get(k) for k in ("label", "a", "b") if qv.get(k)}, "degraded": degraded,
-                    "chart_height_px": h, "mode": "clean twin" if twin_png else "shown image"}
+                    "chart_height_px": h, "mode": "clean twin" if twin_png else "shown image",
+                    "margin_fraction": MARGIN_FRACTION, "tick_match_px": TICK_MATCH_PX,
+                    "image": {"width": sidecar["width"], "height": sidecar["height"]}}
     yield T.artifact("verification", verification)
     yield T.stage_end("VERIFY", "done" if res.status == "ok" else "failed",
                       None if res.status == "ok" else f"{res.status}: {res.reason}")
@@ -295,20 +298,39 @@ def _execute(p: dict, benchmark_ids: set, replay_index: dict):
     reply = None
     model_meta: dict = {}
     labels = list(spec.labels)
-    if mode == "mock":
+    live_info = None
+    accepted = res.status == "ok" and agree is not False
+    if mode == "none":
+        yield from T.skip("MODEL", "Verification-only run: no model was asked")
+    elif mode == "human":
+        if p.get("answer"):
+            yield T.stage_start("MODEL")
+            reply = f"ANSWER: {p['answer'].strip()}"
+            model_meta = {"model": "human", "mode": "human"}
+            yield T.log("MODEL", "INFO", "dialbench_web.api", "answer", "Human answer received", {"answer": p["answer"]})
+            yield T.stage_end("MODEL")
+        else:
+            yield from T.skip("MODEL", "No human answer submitted (answer revealed without answering)")
+    elif not accepted:
+        yield from T.skip("MODEL", f"Task rejected by the verifier ({res.status}: {res.reason}); models are asked only about verified tasks")
+    elif mode == "mock":
         yield T.stage_start("MODEL")
-        yield T.log("MODEL", "INFO", "dialbench.mock", "mock_reply", "Running model: Mock (SIMULATED)",
-                    {"sent_to_model": ["chart image", "question text"], "withheld": ["ground truth", "verifier data"]})
-        reply, ms = _timed(mock_reply, {"seed": seed, "spec": spec.to_dict(), "question": q, "knob": task["knob"]})
-        model_meta = {"model": "mock", "mode": "simulated"}
-        yield T.log("MODEL", "INFO", "dialbench.mock", "mock_reply", "Simulated model replied", {"reply": reply}, ms)
-        yield T.stage_end("MODEL")
+        if not service.mock_enabled():
+            yield T.log("MODEL", "ERROR", "dialbench_web.service", "mock_enabled",
+                        "The mock model is not available on this deployment (automated tests only)")
+            yield T.stage_end("MODEL", "failed", "mock model unavailable")
+        else:
+            yield T.log("MODEL", "INFO", "dialbench.mock", "mock_reply", "Running model: Mock (SIMULATED, tests only)")
+            reply, ms = _timed(mock_reply, {"seed": seed, "spec": spec.to_dict(), "question": q, "knob": task["knob"]})
+            model_meta = {"model": "mock", "mode": "simulated"}
+            yield T.log("MODEL", "INFO", "dialbench.mock", "mock_reply", "Simulated model replied", {"reply": reply}, ms)
+            yield T.stage_end("MODEL")
     elif mode == "replay":
         yield T.stage_start("MODEL")
         rec = replay_index.get(task["task_id"])
         if rec is None:
             yield T.log("MODEL", "WARN", "dialbench_web.benchmark", "replay_index",
-                        "No recorded Gemini response exists for this exact task; nothing is fabricated",
+                        "No recorded Gemini response exists for this exact task; nothing is substituted",
                         {"task_id": task["task_id"]})
             yield T.stage_end("MODEL", "skipped", "no recorded response for this task")
         else:
@@ -319,16 +341,30 @@ def _execute(p: dict, benchmark_ids: set, replay_index: dict):
                         {"reply": reply, "input_tokens": rec["input_tokens"], "output_tokens": rec["output_tokens"]})
             yield T.stage_end("MODEL")
     elif mode == "gemini":
-        yield from T.skip("MODEL", "Live Gemini is disabled on this deployment (no global spending limit)")
-    elif mode == "human":
-        if p.get("answer"):
-            yield T.stage_start("MODEL")
-            reply = f"ANSWER: {p['answer'].strip()}"
-            model_meta = {"model": "human", "mode": "human"}
-            yield T.log("MODEL", "INFO", "dialbench_web.api", "answer", "Human answer received", {"answer": p["answer"]})
-            yield T.stage_end("MODEL")
+        yield T.stage_start("MODEL")
+        yield T.log("MODEL", "INFO", "dialbench_web.service", "live_call", "Live Gemini request",
+                    {"sent_to_model": ["chart image (sha256 %s)" % _sha(png)[:16], "question text"],
+                     "withheld": ["ground truth", "verifier measurements", "scene values"], "question": service.display_question(q)})
+        try:
+            live_info, ms = _timed(service.live_call, q, png, labels, span, p.get("live_code"))
+        except PermissionError as e:
+            yield T.log("MODEL", "ERROR", "dialbench_web.service", "live_call", f"Live inference blocked: {e}",
+                        {"missing": service.live_missing(), "fallback_used": False})
+            yield T.stage_end("MODEL", "failed", "live inference blocked")
+        except Exception as e:  # noqa: BLE001  provider error: reported, never replaced by recorded/mock data
+            yield T.log("MODEL", "ERROR", "dialbench.providers", "GeminiAdapter.call",
+                        f"Provider call failed ({type(e).__name__}); no fallback response is substituted", {"fallback_used": False})
+            yield T.stage_end("MODEL", "failed", f"provider error ({type(e).__name__})")
         else:
-            yield from T.skip("MODEL", "No human answer submitted (answer revealed without answering)")
+            reply = live_info["reply"]
+            model_meta = {"model": live_info["model"], "mode": "live"}
+            yield T.log("MODEL", "INFO", "dialbench.providers", "GeminiAdapter.call", f"LIVE response from {live_info['model']}",
+                        {"reply": reply, "latency_ms": live_info["latency_ms"], "input_tokens": live_info["input_tokens"],
+                         "output_tokens": live_info["output_tokens"], "estimated_cost_usd": live_info["cost_usd"],
+                         "finish_reason": live_info["finish_reason"]}, ms)
+            yield T.stage_end("MODEL")
+    else:
+        yield from T.skip("MODEL", f"Unknown mode {mode}")
 
     # ------------------------------------------------------------------ SCORE
     verdict = None
@@ -341,6 +377,8 @@ def _execute(p: dict, benchmark_ids: set, replay_index: dict):
         yield T.log("SCORE", "INFO", "dialbench.normalize", "parse_answer", "Extracted the final ANSWER line", {"answer": ans})
         parsed = service._parse_for_display(q, labels, reply)
         verdict, ms = _timed(score, q, truth, reply, labels, span)
+        if live_info and live_info["verdict"] == "truncated":
+            verdict = "truncated"
         yield T.log("SCORE", "INFO" if verdict == "correct" else "WARN", "dialbench.normalize", "score",
                     f"Scored against the mathematical ground truth: {verdict}",
                     {"parsed": parsed, "ground_truth": truth, "tolerance": tol, "verdict": verdict}, ms)
@@ -354,7 +392,8 @@ def _execute(p: dict, benchmark_ids: set, replay_index: dict):
                "spec_hash": spec.spec_hash(), "png_sha256": _sha(png), "ground_truth": truth,
                "pixel_answer": res.answer, "verification_status": res.status, "verification_agrees": verification["agrees"],
                "model": model_meta or None, "reply": reply, "parsed": parsed, "verdict": verdict,
-               "bars_detected": sum(b["height_px"] is not None for b in bars_out), "total_ms": total}
+               "bars_detected": sum(b["height_px"] is not None for b in bars_out), "total_ms": total,
+               "live": live_info and {k: live_info[k] for k in ("latency_ms", "input_tokens", "output_tokens", "cost_usd", "finish_reason")}}
     yield T.log("REPORT", "INFO", "dialbench_web.trace", "execute", "Final report assembled",
                 {k: v for k, v in summary.items() if k != "reply"})
     yield T.artifact("summary", summary)
