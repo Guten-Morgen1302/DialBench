@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import {
-  Activity, CheckCircle2, ChevronDown, ChevronRight, Circle, Copy, Cpu, Download, FileText, Hash, Image as ImageIcon,
+  Activity, CheckCircle2, ChevronDown, ChevronRight, Circle, Copy, Cpu, FileDown, FileText, Hash, Image as ImageIcon,
   Loader2, Maximize2, Minimize2, Pause, Play, ScanLine, Search, Sigma, SlidersHorizontal, Terminal, Trash2, XCircle, MinusCircle,
   ChartNoAxesColumn, Timer,
 } from "lucide-react";
@@ -156,13 +156,8 @@ function brief(d: unknown): string {
   if (d == null || typeof d !== "object") return "";
   return Object.entries(d as Record<string, unknown>).slice(0, 4).map(([k, v]) => `${k}=${typeof v === "object" ? JSON.stringify(v).slice(0, 48) : String(v)}`).join("  ");
 }
-function download(name: string, text: string, type = "text/plain") {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([text], { type }));
-  a.download = name; a.click(); URL.revokeObjectURL(a.href);
-}
 
-export function LogPanel({ logs, live, events }: { logs: Ev[]; live: boolean; events: Ev[] }) {
+export function LogPanel({ logs, live }: { logs: Ev[]; live: boolean; events?: Ev[] }) {
   const [paused, setPaused] = useState(false);
   const [frozen, setFrozen] = useState<Ev[]>([]);
   const [q, setQ] = useState("");
@@ -185,7 +180,6 @@ export function LogPanel({ logs, live, events }: { logs: Ev[]; live: boolean; ev
         <button onClick={togglePause} title={paused ? "Resume display" : "Pause display (backend keeps running)"}>{paused ? <Play size={13} /> : <Pause size={13} />}{paused ? "Resume" : "Pause"}</button>
         <button onClick={() => setCleared(logs.length)} title="Clear"><Trash2 size={13} />Clear</button>
         <button onClick={() => navigator.clipboard?.writeText(rows.map(lineText).join("\n"))} title="Copy"><Copy size={13} /></button>
-        <button onClick={() => download("dialbench-trace.ndjson", events.map((e) => JSON.stringify(e)).join("\n"), "application/x-ndjson")} title="Export"><Download size={13} />Export</button>
         <button onClick={() => setFull(!full)} title="Fullscreen">{full ? <Minimize2 size={13} /> : <Maximize2 size={13} />}</button>
       </div>}>
       <div className="logbar">
@@ -387,9 +381,8 @@ export function Timeline({ view, selected, onSelect, elapsed }: { view: View; se
   );
 }
 
-export function SummaryPanel({ view, events, bench, runMode }: { view: View; events: Ev[]; bench: Bench; runMode: RunMode }) {
+export function SummaryPanel({ view, bench, runMode, pdf, canPdf, partial, onPdf }: { view: View; events?: Ev[]; bench: Bench; runMode: RunMode; pdf: { busy: boolean; msg: string; error: string | null }; canPdf: boolean; partial: boolean; onPdf: () => void }) {
   const s = view.summary;
-  const rep = () => download("dialbench-report.json", JSON.stringify({ summary: s, stages: view.stages, verification: view.verification, events }, null, 2), "application/json");
   return (
     <Panel title="Summary" icon={<FileText size={16} />} className="summary" right={<span className="c-y small">{view.current ? "(Running)" : view.awaiting ? "(Awaiting answer)" : view.done ? "(Complete)" : ""}</span>}>
       {runMode === "benchmark" && bench.n > 0 && (
@@ -407,8 +400,12 @@ export function SummaryPanel({ view, events, bench, runMode }: { view: View; eve
         <span className="c-mute"> | Pixel answer:</span> {s ? String(s.pixel_answer) : "—"}
         {s?.verdict && <span className={`tag ${s.verdict === "correct" ? "ok" : "bad"}`}> {s.verdict.toUpperCase()}</span>}</div>
       {s?.reply && <details className="sl"><summary>Raw model response ({s.model?.mode})</summary><pre className="rawreply">{s.reply}</pre></details>}
-      <div className="row"><button className="btn" disabled={!s} onClick={rep}><Download size={13} /> Download report</button></div>
+      <div className="row"><button className="btn" disabled={!canPdf} onClick={onPdf} title={partial ? "The benchmark did not finish: the PDF will be labelled PARTIAL" : "PDF report built from the data collected in this session"}>
+        {pdf.busy ? <Loader2 size={13} className="spin" /> : <FileDown size={13} />} {pdf.busy ? "Generating PDF…" : partial ? "Download PDF Report (partial)" : "Download PDF Report"}</button></div>
+      {pdf.busy && <div className="c-mute small" aria-live="polite">{pdf.msg}</div>}
+      {!pdf.busy && pdf.msg && <div className="c-mute small">{pdf.msg}</div>}
+      {pdf.error && <div className="c-bad small" role="alert">Report failed: {pdf.error}</div>}
     </Panel>
   );
 }
-export { ModeBadge, download };
+export { ModeBadge };

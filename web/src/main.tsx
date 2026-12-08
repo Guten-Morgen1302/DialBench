@@ -120,7 +120,7 @@ function Drawers({ wb, drawer, close }: { wb: ReturnType<typeof useWorkbench>; d
               </>
             )}
             {!live && (
-              <p className="c-warn small">Live Gemini is blocked. To enable it the owner must set these server-side Vercel variables: {(caps?.models.find((m) => m.id === "gemini")?.missing ?? []).join(", ") || "n/a"}. No global spending cap can be enforced on Vercel without storage, so live use needs the access code plus a budget cap on the Google API key.</p>
+              <p className="c-warn small">Live Gemini is blocked. To enable it the owner must set these server-side Vercel variables: {(caps?.models.find((m) => m.id === "gemini")?.missing ?? []).join(", ") || "n/a"}. No global spending cap can be enforced on Vercel without storage, so keep a budget cap on the Google API key.</p>
             )}
             <div className="row gap">
               <button className="btn primary" disabled={wb.running || (cfg.model === "gemini" && !live)} onClick={() => { close(); tab === "quick" ? wb.execute() : wb.runBenchmark(); }}>
@@ -151,9 +151,10 @@ function Drawers({ wb, drawer, close }: { wb: ReturnType<typeof useWorkbench>; d
             <h4>What you are looking at</h4>
             <p>Each execution generates a chart from a seed, fixes the ground truth before any pixel exists, renders it, then re-derives the answer from the pixels with an independent verifier (<b>metadata-assisted independent pixel verification</b>).</p>
             <h4>Evaluation modes</h4>
-            <p><b>HUMAN</b> you answer; ground truth stays hidden until you reveal. <b>LIVE</b> a real Gemini call for each verified task (needs server-side configuration and an access code). <b>RECORDED</b> historical Gemini responses from the stored 750-task benchmark; this is playback, never a substitute for live inference. <b>VERIFY-ONLY</b> runs the real engine and verifier without any model.</p>
+            <p><b>HUMAN</b> you answer; ground truth stays hidden until you reveal. <b>LIVE</b> a real Gemini call for each verified task, made with the project's server-side key (nothing to enter; limited to a fixed number of calls per hour). <b>RECORDED</b> historical Gemini responses from the stored 750-task benchmark; this is playback, never a substitute for live inference. <b>VERIFY-ONLY</b> runs the real engine and verifier without any model.</p>
             <h4>Streaming</h4>
             <p>Events come from <code>POST /api/execute/stream</code> (NDJSON) as the engine runs. Deep Inspection replays a completed trace at a readable pace; it is playback, not live execution.</p>
+            <p><b>PDF report</b> The Summary panel's Download PDF Report button builds a research-style PDF from the data already collected in this session (charts, pixel overlays, equations, model response, analytics, execution trace). Nothing is re-run and no model is called. An interrupted benchmark exports a PDF labelled PARTIAL.</p>
             <h4>Run it yourself</h4>
             <pre>docker run --rm --network none ghcr.io/guten-morgen1302/dialbench:latest</pre>
             <p><a href={REPO} target="_blank" rel="noreferrer">{REPO}</a></p>
@@ -267,7 +268,7 @@ function App() {
           <ResultsTable view={view} sel={selBar} onSel={setSelBar} />
           <StatusPanel view={view} elapsed={wb.elapsed} running={running} />
         </div>
-        <div className="row4"><Timeline view={view} selected={selStage} onSelect={(s) => setSelStage(selStage === s ? null : s)} elapsed={wb.elapsed} /><SummaryPanel view={view} events={wb.shown} bench={bench} runMode={runMode} /></div>
+        <div className="row4"><Timeline view={view} selected={selStage} onSelect={(s) => setSelStage(selStage === s ? null : s)} elapsed={wb.elapsed} /><SummaryPanel view={view} bench={bench} runMode={runMode} pdf={wb.pdf} canPdf={wb.canPdf} partial={wb.pdfPartial} onPdf={wb.downloadPdf} /></div>
 
         <footer className="foot">
           <span><Info size={14} /> {runMode !== "inspect" && view.mode === "gemini" && view.summary?.live

@@ -12,6 +12,9 @@ Public site: https://dialbench.vercel.app
 ## Streaming
 `POST /api/execute/stream` returns NDJSON (`application/x-ndjson`): one event per line (`start`, `log`, `stage`, `artifact`, `done`) with run id, sequence, wall-clock timestamp, module, function, inputs, outputs, duration and status. Incremental delivery was measured on the deployed site (events produced before the render finished arrive before the chart event). Deep Inspection replays a stored trace and is labelled PLAYBACK.
 
+## PDF report (the only public report format)
+`POST /api/report/pdf` assembles a PDF with ReportLab (JetBrains Mono and Inter, bundled in `dialbench_web/fonts/`; equations are Matplotlib mathtext rendered at 300 dpi) from the trace events the browser already holds. It never re-runs a task or calls a model, redacts anything that looks like a credential, and accepts gzip bodies up to the 4.4 MB request limit. Benchmark runs keep full evidence (chart image and complete trace) for the first three tasks and for problem tasks (up to twelve) and a compact record for the rest; the PDF says what was retained. An interrupted benchmark exports a PDF labelled PARTIAL. Tests: `tests/test_report_pdf.py`.
+
 ## Evaluation modes
 | mode | what it is |
 |---|---|
@@ -30,10 +33,10 @@ Set these **server-side** Vercel environment variables (Production), never in fr
 | `DIALBENCH_LIVE_GEMINI` | set to `1` to allow live calls |
 | `GEMINI_API_KEY` | the provider key |
 | `GEMINI_MODEL` | model id to call |
-| `DIALBENCH_LIVE_CODE` | access code visitors must enter (sent as `X-DialBench-Live-Code`) |
+| `DIALBENCH_LIVE_CODE` | optional: when set, visitors must enter it (sent as `X-DialBench-Live-Code`); when unset live is open to everyone |
 | `DIALBENCH_LIVE_MAX_PER_HOUR` | optional per-instance cap (default 20) |
 
-Controls: access code, a per-instance hourly cap, at most two simultaneous provider calls per instance, one call per request, a cost estimate and confirmation before live benchmarks, and the run stops on the first blocked or failed provider call. **These are not a global spending cap**: Vercel Functions have no shared storage here, so also set a budget/quota on the Google API key. Until the four variables exist, live runs report exactly which are missing.
+Controls: optional access code, a per-instance hourly cap, at most two simultaneous provider calls per instance, one call per request, a cost estimate and confirmation before live benchmarks, and the run stops on the first blocked or failed provider call. **These are not a global spending cap**: Vercel Functions have no shared storage here, so also set a budget/quota on the Google API key. Until the required variables exist, live runs report exactly which are missing.
 
 ## Deploy / rollback
 ```

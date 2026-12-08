@@ -1,4 +1,5 @@
 fastapi>=0.110
+reportlab
 matplotlib
 numpy
 pillow

@@ -292,6 +292,7 @@ def answer_task(bundle: dict, answer: str) -> dict:
 
 
 LIVE_ENV = ("DIALBENCH_LIVE_GEMINI", "GEMINI_API_KEY", "GEMINI_MODEL", "DIALBENCH_LIVE_CODE")
+LIVE_TEMPERATURE, LIVE_MAX_TOKENS = 0.0, 8192  # request settings of the live Gemini call (also quoted in the PDF report)
 _LIVE_SLOTS = threading.BoundedSemaphore(2)  # at most two simultaneous provider calls per instance
 
 
@@ -344,7 +345,7 @@ def live_call(q: dict, png: bytes, labels: list, span: float, code: str | None) 
     adapter = GeminiAdapter(os.environ["GEMINI_MODEL"], os.environ["GEMINI_API_KEY"])
     t0 = time.perf_counter()
     with _LIVE_SLOTS:
-        resp = adapter.call(q["text"], png, 0.0, 8192)
+        resp = adapter.call(q["text"], png, LIVE_TEMPERATURE, LIVE_MAX_TOKENS)
     latency = round((time.perf_counter() - t0) * 1000)
     verdict = score(q, q["answer"], resp.text, labels, span)
     if verdict == "unparseable" and resp.finish_reason == "MAX_TOKENS":

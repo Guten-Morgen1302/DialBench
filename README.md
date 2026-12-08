@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img alt="tests" src="https://img.shields.io/badge/tests-124%20passed-brightgreen">
+  <img alt="tests" src="https://img.shields.io/badge/tests-135%20passed-brightgreen">
   <img alt="verifier agreement" src="https://img.shields.io/badge/verifier%20agreement-100%25-brightgreen">
   <img alt="mutants killed" src="https://img.shields.io/badge/mutants%20killed-12%2F12-brightgreen">
   <img alt="python" src="https://img.shields.io/badge/python-3.11%2B-blue">
@@ -20,7 +20,9 @@
 
 ## Live prototype
 
-**https://dialbench.vercel.app** is the working website: a single execution console that runs the real Python engine on Vercel, streams the execution trace as it happens, overlays the verifier's pixel measurements on the generated chart, and shows the runtime mathematics. Live Gemini evaluation is built in but stays off until its server-side variables and access code are configured (see [WEB_DEPLOYMENT.md](WEB_DEPLOYMENT.md)); recorded Gemini responses are always labelled RECORDED.
+**https://dialbench.vercel.app** is the working website: a single execution console that runs the real Python engine on Vercel, streams the execution trace as it happens, overlays the verifier's pixel measurements on the generated chart, and shows the runtime mathematics. Live Gemini evaluation runs on the project's server-side key (see [WEB_DEPLOYMENT.md](WEB_DEPLOYMENT.md)); recorded Gemini responses are always labelled RECORDED. The Summary panel exports a research-style **PDF report** of any run.
+
+**How to test it (judges):** open the site, press *Run*, pick a mode and press *Execute Pipeline*. No account, key or install is needed. *Live Gemini* makes a real model call, *Recorded* replays the stored 750-task benchmark, *Verify only* runs just the engine and pixel verifier, *Human* lets you answer first. *Full Benchmark* runs 10 to 100 tasks. Docker below is optional: it reproduces the offline judge run (tests, reproducibility check, offline report) with no network and a mock model.
 
 **Docker (judges, no network needed at run time):**
 
@@ -292,7 +294,7 @@ python -m dialbench verify --out demo_knobs                               # pixe
 python -m dialbench run --model mock --out demo_knobs                     # offline reference curve
 python -m dialbench repro --out demo_knobs                                # regenerate and compare manifest
 python -m dialbench report demo_knobs --out demo_report.html --open       # offline HTML report
-python -m pytest                                                          # 124 tests
+python -m pytest                                                          # 135 tests
 ```
 
 | Command | What it does |
@@ -313,7 +315,7 @@ To run the real model, copy `.env.example` to `.env` and set `GEMINI_API_KEY` an
 
 | Evidence | Result | Where |
 |---|---|---|
-| Tests | **124 passed** | [`validation/pytest_log.txt`](validation/pytest_log.txt) |
+| Tests | **135 passed** | [`validation/pytest_log.txt`](validation/pytest_log.txt) |
 | Verifier agreement and rejection | slice 100% of 191 answered (4.5% dropped as near-ties); knobs 660/660; deceptive 90/90 | [`VALIDATION_EVIDENCE.md`](VALIDATION_EVIDENCE.md) |
 | Fault injection | shifted ticks (both directions, renderer+sidecar or sidecar alone), tampered manifest, malformed images | [`docs/development/testing.md`](docs/development/testing.md) |
 | Mutation testing | **12 of 12** mutants killed (first run killed 9; the 3 survivors exposed real test gaps, now fixed) | [`validation/mutation_results.json`](validation/mutation_results.json) |
@@ -337,7 +339,7 @@ To run the real model, copy `.env.example` to `.env` and set `GEMINI_API_KEY` an
 │   ├── mock.py                    offline reference model (synthetic)
 │   ├── analyze.py, report.py      exact McNemar + Holm, single-file HTML report
 │   └── cli.py, env.py             Typer CLI, .env loader and secret scrubbing
-├── tests/                     124 tests (unit, integration, fault injection, web API)
+├── tests/ 135 tests (unit, integration, fault injection, web API)
 ├── scripts/                   judge_run.sh, mutation_check.py, export_examples.py
 ├── examples/                  report.html, 13 task packages, real-sweep result logs
 ├── validation/                pytest log, mutation results

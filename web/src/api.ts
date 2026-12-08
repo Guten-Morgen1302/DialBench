@@ -87,3 +87,43 @@ export const api = {
   plan: (n: number, source: string, knobs: string, seed: number) =>
     call<{ tasks: PlanTask[] }>(`/api/benchmark/plan?n=${n}&source=${source}&knobs=${encodeURIComponent(knobs)}&seed=${seed}`),
 };
+
+// ---------------------------------------------------------------- PDF report (the only public report format)
+export type ReportPayload = { kind: "quick" | "benchmark"; mode: string | null; partial: boolean; tasks: { events: Ev[] }[]; benchmark?: Record<string, unknown> };
+
+function saveBlob(name: string, blob: Blob) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+async function pack(json: string): Promise<{ body: Blob; gz: boolean }> {
+  if (typeof CompressionStream === "undefined") return { body: new Blob([json]), gz: false };
+  return { body: await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"))).blob(), gz: true };
+}
+
+/** Sends the data the browser already collected to the server, which assembles the PDF. Nothing is re-run and no model is called. */
+export async function downloadReport(payload: ReportPayload, phase: (m: string) => void): Promise<string> {
+  phase("Packaging the collected execution data…");
+  let json = JSON.stringify(payload);
+  let { body, gz } = await pack(json);
+  if (body.size > 4_300_000) {  // keep within the serverless request limit: drop images and logs beyond the first tasks
+    const slim = { ...payload, tasks: payload.tasks.map((t, i) => i < 3 ? t : { events: t.events.filter((e) => e.type !== "log" && e.kind !== "overlay_bar" && e.kind !== "overlay_axis").map((e) => e.kind === "chart" ? { ...e, payload: { ...e.payload, image: undefined } } : e) }) };
+    json = JSON.stringify(slim);
+    ({ body, gz } = await pack(json));
+  }
+  phase(`Building the PDF on the server (${Math.round(body.size / 1024)} KB sent)…`);
+  const send = (b: Blob, zipped: boolean) => fetch("/api/report/pdf", { method: "POST", headers: { "Content-Type": "application/json", ...(zipped ? { "Content-Encoding": "gzip" } : {}) }, body: b });
+  let r = await send(body, gz);
+  if (!r.ok && gz && [400, 415, 500].includes(r.status) && json.length < 4_300_000) r = await send(new Blob([json]), false);
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({}));
+    throw new ApiError(typeof (j as any).detail === "string" ? (j as any).detail : `Report generation failed (${r.status})`);
+  }
+  phase("Downloading the PDF…");
+  const blob = await r.blob();
+  const name = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") ?? "")?.[1] ?? "DialBench_Report.pdf";
+  saveBlob(name, blob);
+  return name;
+}

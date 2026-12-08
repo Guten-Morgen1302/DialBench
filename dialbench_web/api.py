@@ -4,14 +4,18 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import time
 from pathlib import Path
 
+from zlib import error as zlib_error
+
 from fastapi import FastAPI, Header, HTTPException, Request
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
-from dialbench_web import benchmark, service, trace
+from dialbench_web import benchmark, report, service, trace
 
 NL = chr(10)
 
@@ -199,6 +203,35 @@ def compare(body: CompareIn):
 @app.get("/api/benchmark/results")
 def benchmark_results():
     return benchmark.summary()
+
+
+_REPORT_SLOTS = threading.BoundedSemaphore(2)  # PDF assembly is CPU-heavy: at most two at once per instance
+REPORT_MAX_BODY = 4_400_000  # Vercel's request limit is 4.5 MB
+
+
+@app.post("/api/report/pdf")
+async def report_pdf(request: Request):
+    """Assemble the PDF report from execution data the browser already collected. No task is re-run and no model is called."""
+    if int(request.headers.get("content-length") or 0) > REPORT_MAX_BODY:
+        raise HTTPException(413, "report data too large")
+    raw = await request.body()
+    if len(raw) > REPORT_MAX_BODY:
+        raise HTTPException(413, "report data too large")
+    try:
+        if request.headers.get("content-encoding") == "gzip":
+            raw = report.inflate(raw)
+        data = json.loads(raw)
+        if not _REPORT_SLOTS.acquire(timeout=20):
+            raise HTTPException(503, "report generator busy, try again in a moment")
+        try:
+            pdf, name = await run_in_threadpool(report.build, data, _build_info())
+        finally:
+            _REPORT_SLOTS.release()
+    except HTTPException:
+        raise
+    except (report.ReportError, ValueError, zlib_error, KeyError, TypeError, AttributeError, IndexError) as e:
+        raise HTTPException(422, f"invalid report data: {str(e)[:120]}") from None
+    return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})
 
 
 @app.exception_handler(Exception)
